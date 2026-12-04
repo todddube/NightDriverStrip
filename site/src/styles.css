@@ -501,7 +501,10 @@ hr.divider { border: none; border-top: 1px solid var(--border-lite); margin: 4px
   display: flex; justify-content: flex-end; gap: 8px;
   padding: 10px 14px; border-top: 1px solid var(--border);
 }
-.modal.wide { max-width: min(800px, 96vw); }
+.modal--wide   { max-width: min(800px, 96vw); }
+.modal--narrow { max-width: 340px; }
+.modal--picker { max-width: 300px; }
+.modal:focus   { outline: none; }
 
 /* ── Config form ── */
 .cfg-field {
@@ -870,3 +873,5 @@ button.fx-section-header:hover .fx-section-title { color: var(--accent); }
 .lite-controls { display: flex; gap: 12px; }
 .lite-controls .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; font-size: 15px; }
 .lite-switch { margin-top: 8px; }
+
+.text-dim { color: var(--text-dim); }

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
+import Modal from "../../Modal";
 import { RgbColorPicker } from "react-colorful";
 import Icon from "../../Icon";
 import { getJson, post } from "../../../api/device";
@@ -17,11 +17,12 @@ const RGBToInt = ({ r, g, b }) =>
 // ── Mini color picker dialog ──────────────────────────────────────────────────
 const ColorPickerDialog = ({ title, initialColor, settingValue, setValue, onClose }) => {
     const [color, setColor] = useState(initialColor);
-    return createPortal(
-        <div className="modal-overlay" onClick={onClose}>
-            <div className="modal" onClick={e => e.stopPropagation()} style={{maxWidth:300}}>
-                <div className="modal-title">{title}</div>
-                <div className="modal-body">
+    return (
+        <Modal title={title} size="picker" onClose={onClose} footer={<>
+            <button className="btn" onClick={() => setColor(intToRGB(settingValue))}>Reset</button>
+            <button className="btn" onClick={onClose}>Cancel</button>
+            <button className="btn primary" onClick={() => { setValue(RGBToInt(color)); onClose(); }}>OK</button>
+        </>}>
                     <RgbColorPicker color={color} onChange={setColor} />
                     <div className="rgb-row" style={{marginTop:10}}>
                         {['r','g','b'].map(ch => (
@@ -35,15 +36,7 @@ const ColorPickerDialog = ({ title, initialColor, settingValue, setValue, onClos
                             />
                         ))}
                     </div>
-                </div>
-                <div className="modal-footer">
-                    <button className="btn" onClick={() => setColor(intToRGB(settingValue))}>Reset</button>
-                    <button className="btn" onClick={onClose}>Cancel</button>
-                    <button className="btn primary" onClick={() => { setValue(RGBToInt(color)); onClose(); }}>OK</button>
-                </div>
-            </div>
-        </div>,
-        document.body
+        </Modal>
     );
 };
 
@@ -280,22 +273,18 @@ const ConfigDialog = ({ heading, effectIndex, open, setOpen, saveCallback }) => 
         post('/reset', { board: 1 }).catch(() => {});   // device is rebooting; the connection may drop
     };
 
-    return createPortal(
-        <div className="modal-overlay" onClick={() => setOpen(false)}>
-            <div className="modal" onClick={e => e.stopPropagation()}>
-                <div className="modal-title">{heading} Configuration</div>
-                <div className="modal-body">
-                    {content ?? <span style={{color:'var(--text-dim)'}}>Loading…</span>}
-                </div>
-                {saveError && <div className="modal-error" role="alert">{saveError}</div>}
-                <div className="modal-footer">
-                    <button className="btn" onClick={() => setOpen(false)}>Cancel</button>
-                    <button className="btn" disabled={disableSubmit} onClick={submit}>Apply</button>
-                    <button className="btn primary" disabled={disableSubmit} onClick={submitAndReboot}>Apply &amp; Reboot</button>
-                </div>
-            </div>
-        </div>,
-        document.body
+    // A reboot only matters for device settings; effect settings apply immediately
+    const isDeviceSettings = effectIndex === undefined;
+
+    return (
+        <Modal title={`${heading} Configuration`} onClose={() => setOpen(false)} error={saveError} footer={<>
+            <button className="btn" onClick={() => setOpen(false)}>Cancel</button>
+            <button className={`btn${isDeviceSettings ? '' : ' primary'}`} disabled={disableSubmit} onClick={submit}>Apply</button>
+            {isDeviceSettings &&
+                <button className="btn primary" disabled={disableSubmit} onClick={submitAndReboot}>Apply &amp; Reboot</button>}
+        </>}>
+            {content ?? <span className="text-dim">Loading…</span>}
+        </Modal>
     );
 };
 

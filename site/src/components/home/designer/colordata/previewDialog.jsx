@@ -1,5 +1,5 @@
 import { useEffect, useContext, useRef } from "react";
-import { createPortal } from "react-dom";
+import Modal from "../../../Modal";
 import { wsPrefix } from "../../../../espaddr";
 import { StatsContext } from "../../../../context/statsContext";
 
@@ -64,19 +64,13 @@ const PreviewDialog = ({ open, onClose }) => {
 
     if (!open) return null;
 
-    return createPortal(
-        <div className="modal-overlay" onClick={onClose}>
-            <div className="modal wide" role="dialog" aria-modal="true" aria-label="Frame preview" onClick={e => e.stopPropagation()}>
-                <div className="modal-title">Frame Preview</div>
-                <div className="modal-body preview-body">
-                    <canvas ref={canvasRef} className="preview-canvas" width={matrixWidth * SCALE} height={matrixHeight * SCALE} />
-                </div>
-                <div className="modal-footer">
-                    <button className="btn primary" onClick={onClose}>Close</button>
-                </div>
+    return (
+        <Modal title="Frame Preview" size="wide" onClose={onClose}
+               footer={<button className="btn primary" onClick={onClose}>Close</button>}>
+            <div className="preview-body">
+                <canvas ref={canvasRef} className="preview-canvas" width={matrixWidth * SCALE} height={matrixHeight * SCALE} />
             </div>
-        </div>,
-        document.body
+        </Modal>
     );
 };
 

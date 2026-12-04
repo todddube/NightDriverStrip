@@ -1,6 +1,7 @@
 import { useState, useEffect, useContext } from 'react';
 import Icon from '../../Icon';
 import SystemMonitor from './SystemMonitor';
+import Modal from '../../Modal';
 import { StatsContext } from '../../../context/statsContext';
 import { getJson } from '../../../api/device';
 import { usePersistedPrefs } from '../../../hook/usePersistedPrefs';
@@ -92,10 +93,8 @@ const StatsPanel = ({ open }) => {
 
             {/* Settings modal */}
             {settingsOpen && (
-                <div className="modal-overlay" onClick={() => setSettingsOpen(false)}>
-                    <div className="modal" onClick={e => e.stopPropagation()} style={{maxWidth:340}}>
-                        <div className="modal-title">Stats Settings</div>
-                        <div className="modal-body">
+                <Modal title="Stats Settings" size="narrow" onClose={() => setSettingsOpen(false)}
+                       footer={<button className="btn primary" onClick={() => setSettingsOpen(false)}>Done</button>}>
                             <div className="cfg-field">
                                 <label className="cfg-label">Refresh rate (seconds)</label>
                                 <input className="cfg-input" type="number" min={1} max={60} value={refreshRate}
@@ -106,12 +105,7 @@ const StatsPanel = ({ open }) => {
                                 <input className="cfg-input" type="number" min={5} max={250} value={maxSamples}
                                     onChange={e => setMaxSamples(Math.min(250, Math.max(5, Number(e.target.value))))} />
                             </div>
-                        </div>
-                        <div className="modal-footer">
-                            <button className="btn primary" onClick={() => setSettingsOpen(false)}>Done</button>
-                        </div>
-                    </div>
-                </div>
+                </Modal>
             )}
         </div>
     );
