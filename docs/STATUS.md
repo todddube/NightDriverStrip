@@ -9,6 +9,9 @@ Background: [FORK_PLAN.md](FORK_PLAN.md) (full review + phases), [OWNER_TODO.md]
 
 ## Where we are
 
+**Update 2026-12-04 16:55:** the Phase 0–3 firmware (`e7282756`) is now **flashed and running** on the board. The
+automated checks passed (step 4); the visual and interactive checks are left to the owner.
+
 | Phase | State |
 |---|---|
 | 0 · Safety | Done. Pinned deps; fixed the stoi reboot, fader blackout, preview socket leak, interval clear; reset confirmations |
@@ -24,16 +27,20 @@ Background: [FORK_PLAN.md](FORK_PLAN.md) (full review + phases), [OWNER_TODO.md]
 
 1. ~~USB flash dump~~ **done** 2026-12-04 15:36 (`backups/2026-12-04/flash/`). For the next one: the board is on the
    FTDI's second port (`/dev/cu.usbserial-…01`) and needs `BAUD=230400`.
-2. **Settings snapshot right before flashing:** `make backup-device`.
-3. **Flash today's firmware:** `make ota` (OTA via `mesmerizer.local`).
-4. **Board test** (checklist in OWNER_TODO.md):
-   - `make restore-device FILE=<step 2 file>` must say "nothing to restore". That proves the first-boot `effects.cfg`
-     migration kept the order, enabled flags and settings.
+2. ~~Settings snapshot~~ **done**: `backups/2026-12-04/device/device-backup-20261204-164959.json`.
+3. ~~Flash~~ **done** 2026-12-04 16:52: `make ota` of `e7282756`. The board runs build `Dec 04 2026 16:50:03`.
+4. **Board test.** Verified by Claude right after flashing:
+   - **Migration:** `make restore-device FILE=<step 2 file>` reports "nothing to restore", so the effect order, enabled
+     flags and every effect's settings survived the first-boot `effects.cfg` migration.
+   - **API:** `effectIndex=999` → 404, `effectIndex=abc` → 400 with a message.
+   - **Bad input:** POST `brightness=abc` is ignored (brightness stayed 255, no reboot). It used to reboot the board.
+   - **Health:** 30 LED fps, 98 KB heap free, CPU 24/45%.
+   - **UI from the device:** 62 cards, 0 console errors; the banner says "firmware up to date … (e7282756)".
+   **Still for the owner (needs eyes on the panel or deliberate actions):**
    - Effects fade (~2 s) instead of the ~4 s blackout.
-   - Next/prev, enable/disable, drag-reorder and the settings dialog work.
+   - Next/prev, enable/disable, drag-reorder and the settings dialog.
    - Weather/Stocks/Subs draw.
-   - "Reboot Device" restarts cleanly.
-   - The UI's Deploy card says "firmware up to date".
+   - "Reboot Device" restarts cleanly and resumes on the same effect.
    - If anything is off: `make monitor` for logs, `make restore-device … APPLY=1` for settings, `make flash-restore` for
      a full rollback.
 5. **After the board test passes**, resume Phase 3:
