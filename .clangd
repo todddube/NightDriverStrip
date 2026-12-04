@@ -1,0 +1,21 @@
+# clangd configuration for the ESP32 (xtensa) build. compile_commands.json comes from
+# `make ide` (pio run -e mesmerizer -t compiledb). clangd also needs to query the xtensa
+# compiler for its system headers; in VS Code set:
+#   "clangd.arguments": ["--query-driver=**/xtensa-esp32-elf-*"]
+CompileFlags:
+  Remove:
+    - -mlongcalls
+    - -mfix-esp32-psram-cache-issue
+    - -fstrict-volatile-bitfields
+    - -mtext-section-literals
+    - -fno-tree-switch-conversion
+    - -freorder-blocks
+    - -fipa-pta
+    - -Wno-frame-address
+  Add:
+    - -Wno-unknown-warning-option
+    - -Wno-unused-command-line-argument
+Diagnostics:
+  Suppress:
+    - pp_including_mainfile_in_preamble
+    - using_decl_conflict_reverse   # newlib vs. libc++ header clash, not a code problem

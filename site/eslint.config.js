@@ -13,7 +13,7 @@ export default [
             globals: {
                 ...globals.browser,
                 // injected by vite.config.mjs `define`
-                __LOCAL_FIRMWARE_BUILD__: 'readonly', __GIT_HASH__: 'readonly',
+                __LOCAL_FIRMWARE_BUILD__: 'readonly', __DEV_DEVICE_ADDRESS__: 'readonly', __GIT_HASH__: 'readonly',
                 __GIT_DIRTY__: 'readonly', __UI_BUILD__: 'readonly',
             },
             parserOptions: { ecmaFeatures: { jsx: true } },

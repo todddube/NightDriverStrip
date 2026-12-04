@@ -43,3 +43,6 @@ lib/*
 * [0-9].h
 * [0-9].json
 * [0-9].piobkp
+
+# Saved firmware images (make release)
+releases/

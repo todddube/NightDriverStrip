@@ -1,0 +1,94 @@
+# NightDriverStrip admin tasks. `make` or `make help` lists them.
+# Firmware tasks wrap the PlatformIO CLI; UI tasks wrap npm in site/.
+
+ENV     ?= mesmerizer
+HOST    ?= mesmerizer.local
+RELEASE ?= $(shell git describe --tags --always --dirty)
+
+PIO  := pio
+SITE := cd site &&
+
+.DEFAULT_GOAL := help
+.PHONY: help build ota usb monitor flash-monitor ui ui-build lint test check ide size clean \
+        deps-check release recover status effects esptool-version
+
+help: ## List tasks
+	@awk 'BEGIN{FS=":.*## "} /^[a-z-]+:.*## /{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@echo "  Variables: ENV=$(ENV) HOST=$(HOST)  (e.g. make ota ENV=office)"
+
+# ---- Firmware --------------------------------------------------------------
+
+build: ## Build firmware (also builds and embeds the web UI)
+	$(PIO) run -e $(ENV)
+
+ota: ## Build and upload over Wi-Fi (espota, upload_port from platformio.ini / *.local.ini)
+	$(PIO) run -e $(ENV) -t upload
+
+usb: ## Build and upload over USB serial (first flash / recovery)
+	$(PIO) run -e mesmerizer_usb -t upload
+
+monitor: ## Serial monitor with exception decoder
+	$(PIO) device monitor -e $(ENV)
+
+flash-monitor: usb monitor ## USB upload, then serial monitor
+
+size: ## Flash/RAM usage of the current build
+	$(PIO) run -e $(ENV) -t size
+
+ide: ## Generate compile_commands.json for clangd
+	$(PIO) run -e $(ENV) -t compiledb
+
+clean: ## Remove firmware and UI build output
+	$(PIO) run -e $(ENV) -t clean
+	rm -rf site/dist site/dist-preview
+
+# ---- Web UI ----------------------------------------------------------------
+
+ui: ## Vite dev server on :9000 against the board (VITE_DEVICE_IP, default mesmerizer.local)
+	$(SITE) npm start
+
+ui-build: ## Production UI bundle only (site/dist)
+	$(SITE) npm run build
+
+lint: ## ESLint the UI
+	$(SITE) npm run lint
+
+test: ## UI unit tests
+	$(SITE) npm test
+
+# ---- Gates and releases ----------------------------------------------------
+
+deps-check: ## Fail if site/package*.json changed without a commit (eslint downgrade guard)
+	@git diff --quiet -- site/package.json site/package-lock.json || \
+	  { git diff --stat -- site/package.json site/package-lock.json; \
+	    echo "site/package*.json changed: check for an accidental 'npm audit fix --force' (docs/REVIEW.md)"; exit 1; }
+
+check: deps-check lint test build ## Pre-commit gate: deps guard, lint, tests, firmware build
+
+release: build ## Copy firmware.bin + merged_image.bin to releases/$(RELEASE)/ (kept outside .pio)
+	mkdir -p releases/$(RELEASE)
+	cp .pio/build/$(ENV)/firmware.bin .pio/build/$(ENV)/merged_image.bin releases/$(RELEASE)/
+	@echo "Saved releases/$(RELEASE)/ (restore with: make recover IMAGE=releases/$(RELEASE)/merged_image.bin)"
+
+IMAGE ?= .pio/build/$(ENV)/merged_image.bin
+# The esptool and Python interpreter PlatformIO's own build uses (merge_image.py, uploads).
+ESPTOOL = $(shell $(PIO) system info --json-output | python3 -c 'import json,sys; print(json.load(sys.stdin)["python_exe"]["value"])') \
+          $(HOME)/.platformio/packages/tool-esptoolpy/esptool.py
+recover: ## Erase flash and write a full merged image over USB (wipes settings!) IMAGE=...
+	@test -f "$(IMAGE)" || { echo "No image at $(IMAGE)"; exit 1; }
+	@read -p "Erase ALL flash (Wi-Fi config, settings, effects) and write $(IMAGE)? [y/N] " a && [ "$$a" = y ]
+	$(ESPTOOL) --chip esp32 erase_flash
+	$(ESPTOOL) --chip esp32 write_flash 0x0 $(IMAGE)
+
+esptool-version: ## Check the esptool that `make recover` would use
+	$(ESPTOOL) version
+
+# ---- Device ----------------------------------------------------------------
+# curl -4: macOS waits ~5 s for an IPv6 answer the ESP32 never sends for .local names.
+
+status: ## Build info and chip stats from the running board
+	@curl -4 -sf -m 5 http://$(HOST)/statistics/static | python3 -m json.tool
+
+effects: ## Current effect and effect list from the running board
+	@curl -4 -sf -m 5 http://$(HOST)/effects | python3 -c 'import json,sys; d=json.load(sys.stdin); \
+	  [print(("▶ " if i==d["currentEffect"] else "  ")+("  " if e["enabled"] else "✗ ")+e["name"]) for i,e in enumerate(d["Effects"])]'
