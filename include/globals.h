@@ -170,7 +170,6 @@ extern std::mutex g_buffer_mutex;
 #define AUDIOSERIAL_PRIORITY    (tskIDLE_PRIORITY+6)      // If equal or lower than audio, will produce garbage on serial
 #define NET_PRIORITY            (tskIDLE_PRIORITY+5)
 #define AUDIO_PRIORITY          (tskIDLE_PRIORITY+4)
-#define SCREEN_PRIORITY         (tskIDLE_PRIORITY+3)
 
 #define REMOTE_PRIORITY         (tskIDLE_PRIORITY+3)
 #define DEBUG_PRIORITY          (tskIDLE_PRIORITY+2)
@@ -183,7 +182,6 @@ extern std::mutex g_buffer_mutex;
 // #define DRAWING_CORE            0
 // #define NET_CORE                1
 // #define AUDIO_CORE              0
-// #define SCREEN_CORE             1
 // #define DEBUG_CORE              1
 // #define SOCKET_CORE             1
 // #define REMOTE_CORE             1
@@ -195,7 +193,6 @@ extern std::mutex g_buffer_mutex;
 #define NET_CORE                1
 #define AUDIO_CORE              0
 #define AUDIOSERIAL_CORE        1
-#define SCREEN_CORE             1
 #define DEBUG_CORE              1
 #define SOCKET_CORE             1
 #define REMOTE_CORE             1
@@ -494,68 +491,6 @@ extern std::mutex g_buffer_mutex;
 // #define POWER_LIMIT_MW 500*5                 // Define for your power draw limit. Example is a low 2500mA
                                                 // which may dim your LEDs quite a lot.
 
-// Display
-//
-// Enable USE_OLED or USE_TFT based on selected board definition
-// These board definations are added by platformio
-
-#if USE_SCREEN
-
-    #if ARDUINO_HELTEC_WIFI_KIT_32
-                        // screen definations for heltec_wifi_kit_32 or heltec_wifi_kit_32_v2
-
-        #define USE_OLED 1                                    // Enable the Heltec's monochrome OLED
-        #if !(USE_SSD1306)
-            #define NUM_INFO_PAGES 1        // Only display "BasicInfoSummary" if not SSD1306
-        #endif
-
-    #elif USE_M5                                        // screen definitions for m5stick-c-plus
-
-        #define USE_M5DISPLAY 1                               // enable the M5's LCD screen
-
-    #elif USE_TFTSPI || ESP32FEATHERTFT || PANLEE || LILYGOTDISPLAYS3
-
-        #define USE_TFTSPI 1                                  // Use TFT_eSPI
-
-    #elif WROVERKIT || SPECTRUM_WROVER_KIT
-
-        #define USE_LCD 1                                      // Use the ILI9341 onboard
-
-    #elif TTGO
-
-        #define USE_TFTSPI 1                                  // Use TFT_eSPI
-
-    #elif ELECROW
-
-        // Implies ElecrowScreen
-
-    #elif AMOLED_S3
-
-        // Implicitly uses LilyGoScreen3
-
-    #else                                                     // unsupported board defined in platformio
-        #error Unknown Display! Check platformio.ini board definition.
-    #endif
-
-#endif // end USE_SCREEN
-
-#if USE_LCD
-    // These pins are based on the Espressif WROVER-KIT, which uses an ILI9314 chipset for its display
-    // connected as follows:
-    #define TFT_CS      22
-    #define TFT_DC      21
-    #define TFT_MOSI    23
-    #define TFT_SCK     19
-    #define TFT_RST     18
-    #define TFT_MISO    25
-    #define TFT_WIDTH   240
-    #define TFT_HEIGHT  320
-#endif
-
-#if AMOLED_S3
-    #define TFT_WIDTH   240
-    #define TFT_HEIGHT  536
-#endif
 
 
 #ifdef ESP32FEATHERTFT
@@ -563,22 +498,6 @@ extern std::mutex g_buffer_mutex;
 //    #define ONBOARD_PIXEL_ORDER     EOrder::RGB
 //    #define ONBOARD_PIXEL_POWER     34
 //    #define ONBOARD_PIXEL_DATA      33
-#endif
-
-#ifndef USE_OLED
-#define USE_OLED 0
-#endif
-
-#ifndef USE_M5DISPLAY
-#define USE_M5DISPLAY 0
-#endif
-
-#ifndef USE_LCD
-#define USE_LCD 0
-#endif
-
-#ifndef USE_TFTSPI
-#define USE_TFTSPI 0
 #endif
 
 #ifndef CAPTION_TIME
@@ -591,10 +510,6 @@ extern std::mutex g_buffer_mutex;
 
 #ifndef MATRIX_CENTER_Y
 #define MATRIX_CENTER_Y ((MATRIX_HEIGHT + 1) / 2)
-#endif
-
-#ifndef NUM_INFO_PAGES
-#define NUM_INFO_PAGES 3
 #endif
 
 // When you press a color button on the remote, the color is used to create a temporary fill effect, but
@@ -760,14 +675,3 @@ extern const int g_aRingSizeTable[];
 #define YELLOW16    0xFFE0
 #define WHITE16     0xFFFF
 
-#if USE_TFTSPI
-    #define DISABLE_ALL_LIBRARY_WARNINGS 1
-    // If the project provides its own TFT_eSPI setup via USER_SETUP_LOADED
-    // and build_flags, do not include the TTGO default user setup to avoid
-    // macro redefinition warnings.
-    #if TTGO && !defined(USER_SETUP_LOADED)
-        #include <User_Setups/Setup25_TTGO_T_Display.h>
-    #endif
-    #include <SPI.h>
-    #include <TFT_eSPI.h>
-#endif

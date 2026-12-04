@@ -35,7 +35,6 @@
 #include "ledbuffer.h"
 #include "nd_network.h"
 #include "remotecontrol.h"
-#include "screen.h"
 #include "socketserver.h"
 #include "systemcontainer.h"
 #include "taskmgr.h"
@@ -161,13 +160,6 @@ RemoteControl& SystemContainer::GetRemoteControl() const
 }
 #endif
 
-#if USE_SCREEN
-Screen& SystemContainer::GetDisplay() const
-{
-    CheckPointer(!!_ptrDisplay, "Display");
-    return *_ptrDisplay;
-}
-#endif
 
 SystemContainer::DeviceContainer& SystemContainer::SetupDevices()
 {
@@ -318,10 +310,3 @@ WebSocketServer& SystemContainer::SetupWebSocketServer(CWebServer& webServer)
 }
 #endif
 
-#if USE_SCREEN
-Screen& SystemContainer::SetupHardwareDisplay(int w, int h)
-{
-    _ptrDisplay = CreateHardwareScreen(w, h);
-    return *_ptrDisplay;
-}
-#endif

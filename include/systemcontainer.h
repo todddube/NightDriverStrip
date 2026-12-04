@@ -95,9 +95,6 @@ class SystemContainer
         std::unique_ptr<WebSocketServer> _ptrWebSocketServer;
     #endif
 
-    #if USE_SCREEN
-        std::unique_ptr<Screen> _ptrDisplay;
-    #endif
 
     // Helper method that checks if a pointer is initialized.
     void CheckPointer(bool initialized, const char* name) const;
@@ -165,11 +162,6 @@ class SystemContainer
         RemoteControl& GetRemoteControl() const;
     #endif
 
-    #if USE_SCREEN
-        Screen& SetupHardwareDisplay(int w, int h);
-        bool HasDisplay() const { return !!_ptrDisplay; }
-        Screen& GetDisplay() const;
-    #endif
 };
 
 extern std::unique_ptr<SystemContainer> g_ptrSystem;

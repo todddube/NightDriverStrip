@@ -213,7 +213,6 @@ extern "C"
 
 
 
-void ScreenUpdateLoopEntry(void *);
 
 #if ENABLE_ESPNOW
 #include <esp_arduino_version.h>
@@ -263,7 +262,7 @@ void PrintOutputHeader()
 {
     debugI("NightDriverStrip\n");
     debugI("------------------------------------------------------------------------------------------------------------");
-    debugI("M5STICKC: %d, USE_M5DISPLAY: %d, USE_TFTSPI: %d, USE_LCD: %d, AUDIO_ENABLED: %d, ENABLE_REMOTE: %d", M5STICKC, USE_M5DISPLAY, USE_TFTSPI, USE_LCD, ENABLE_AUDIO, ENABLE_REMOTE);
+    debugI("AUDIO_ENABLED: %d, ENABLE_REMOTE: %d", ENABLE_AUDIO, ENABLE_REMOTE);
 
     #if USE_PSRAM
         debugI("ESP32 PSRAM Init: %s", psramInit() ? "OK" : "FAIL");
@@ -306,7 +305,6 @@ void TerminateHandler()
 // Threads (tasks) created here can include:
 //
 // DebugLoopTaskEntry           - Run a little debug console accessible via telnet and serial
-// ScreenUpdateLoopEntry        - Displays stats on the attached OLED/TFT screen about drawing, network, etc.
 // DrawLoopTaskEntry            - Handles drawing from local or wifi data
 // RemoteLoop                   - Handles the remote control loop
 // NetworkHandlingLoopEntry     - Connects to WiFi, handles reconnects, OTA updates, web server
@@ -495,47 +493,6 @@ void setup()
     }
     #endif
 
-    // TOGGLE_BUTTON_0/1 are configured inside Screen's update loop
-
-    #if AMOLED_S3
-        debugW("Creating AMOLED Screen");
-        g_ptrSystem->SetupHardwareDisplay(TFT_HEIGHT, TFT_WIDTH);
-    #endif
-
-    #if USE_TFTSPI
-        // Height and width get reversed here because the display is actually portrait, not landscape.  Once
-        // we set the rotation, it works as expected in landscape.
-        debugW("Creating TFT Screen");
-        g_ptrSystem->SetupHardwareDisplay(TFT_HEIGHT, TFT_WIDTH);
-
-    #elif USE_LCD
-
-        debugW("Creating LCD Screen");
-        g_ptrSystem->SetupHardwareDisplay(TFT_HEIGHT, TFT_WIDTH);
-
-    #elif USE_M5
-
-        M5.begin();
-        // M5 specific setup is now inside M5Screen constructor
-        g_ptrSystem->SetupHardwareDisplay(M5.Lcd.width(), M5.Lcd.height());
-
-    #elif ELECROW
-
-            debugW("Creating Elecrow Screen");
-            g_ptrSystem->SetupHardwareDisplay(TFT_HEIGHT, TFT_WIDTH);
-
-    #elif USE_OLED
-
-        #if USE_SSD1306
-            debugW("Creating SSD1306 Screen");
-            g_ptrSystem->SetupHardwareDisplay(128, 64);
-        #else
-        debugW("Creating OLED Screen");
-            g_ptrSystem->SetupHardwareDisplay(128, 64);
-        #endif
-
-    #endif
-
     // Create the vector with devices (channels)
     g_ptrSystem->SetupDevices();
     auto& devices = g_ptrSystem->GetDevices();
@@ -586,7 +543,6 @@ void setup()
     // Start things that do not depend on the network
 
     taskManager.StartDrawThread();
-    taskManager.StartScreenThread();
     taskManager.StartAudioThread();
     taskManager.StartRemoteThread();
 

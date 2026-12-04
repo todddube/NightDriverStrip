@@ -104,7 +104,6 @@ NightDriverTaskManager::~NightDriverTaskManager()
         vTaskDelete(task);
 
     DELETE_TASK(_taskDraw);
-    DELETE_TASK(_taskScreen);
     DELETE_TASK(_taskRemote);
     DELETE_TASK(_taskSerial);
     DELETE_TASK(_taskColorData);
@@ -126,15 +125,6 @@ void NightDriverTaskManager::EffectTaskEntry(void *pVoid)
     delete pTaskParams;
 
     function(*pEffect);
-}
-
-void NightDriverTaskManager::StartScreenThread()
-{
-    #if USE_SCREEN
-        Serial.print( str_sprintf(">> Launching Screen Thread.  Mem: %zu, LargestBlk: %zu, PSRAM Free: %zu/%zu, ", (size_t)ESP.getFreeHeap(), (size_t)ESP.getMaxAllocHeap(), (size_t)ESP.getFreePsram(), (size_t)ESP.getPsramSize()) );
-        xTaskCreatePinnedToCore(ScreenUpdateLoopEntry, "Screen Loop", SCREEN_STACK_SIZE, nullptr, SCREEN_PRIORITY, &_taskScreen, SCREEN_CORE);
-        CheckHeap();
-    #endif
 }
 
 void NightDriverTaskManager::StartSerialThread()

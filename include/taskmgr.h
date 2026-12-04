@@ -65,7 +65,6 @@ class LEDStripEffect;
 #define COLORDATA_STACK_SIZE 4096
 #define DEBUG_STACK_SIZE   8192                 // Needs a lot of stack for output if UpdateClockFromWeb is called from debugger
 #define REMOTE_STACK_SIZE  4096
-#define SCREEN_STACK_SIZE  8192
 
 class IdleTask
 {
@@ -148,7 +147,6 @@ public:
 //
 // A superclass of the base TaskManager that knows how to start and track the tasks specific to this project
 
-void ScreenUpdateLoopEntry(void *);
 void AudioSerialTaskEntry(void *);
 void DrawLoopTaskEntry(void *);
 void AudioSamplerTaskEntry(void *);
@@ -176,7 +174,6 @@ public:
 
 private:
 
-    TaskHandle_t _taskScreen        = nullptr;
     TaskHandle_t _taskNetwork       = nullptr;
     TaskHandle_t _taskDraw          = nullptr;
     TaskHandle_t _taskDebug         = nullptr;
@@ -195,7 +192,6 @@ public:
 
     ~NightDriverTaskManager();
 
-    void StartScreenThread();
     void StartSerialThread();
     void StartColorDataThread();
     void StartDrawThread();
