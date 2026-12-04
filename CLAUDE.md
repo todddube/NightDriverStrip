@@ -5,7 +5,8 @@ ESP32 firmware (PlatformIO + Arduino + FastLED) for addressable LED strips and m
 served from the device. The primary target is the author's **Mesmerizer** (64×32 HUB75) at `192.168.4.36`.
 
 Related docs: `README.md` (setup, feature defines, fork notes), `REST_API.md` (device HTTP/WebSocket API),
-`CODEBASE_INTRO.md` (architecture tour), `CONTRIBUTING.md` (upstream style rules), `REVIEW.md` (open review findings).
+`CODEBASE_INTRO.md` (architecture tour), `CONTRIBUTING.md` (upstream style rules), `REVIEW.md` (UI review history),
+`FORK_PLAN.md` (whole-repo review and phased plan; the fork no longer tracks upstream).
 
 ## Repository Layout
 
@@ -54,9 +55,13 @@ Mesmerizer flags come from `[mesmerizer_config]` in `platformio.ini`: `MESMERIZE
 3. Register it in `LoadEffectFactories()` inside the `RegisterAll()` under `#if defined(EFFECTS_FULLMATRIX)`.
 4. Build with `pio run -e mesmerizer`.
 
-**Ordering gotcha:** the device stores the current effect by **index**, not name. Append new effects at the **end** of
-a `RegisterAll()` block. Inserting in the middle shifts later indices and, with `rememberCurrentEffect` on, the device may
-resume on the wrong effect after reflash. A `customeffects.h`, if present, overrides the standard set (checked first).
+**Persistence gotchas** (until name-keyed persistence lands, see `FORK_PLAN.md` Phase 2):
+- The saved effect config (`effects.cfg`: order, enabled flags, per-effect settings) is only loaded if its hash of **all**
+  registered effect IDs matches (`src/effects.cpp` end of `LoadEffectFactories()`, checked in `effectmanager.cpp`). **Adding
+  or removing any effect, even at the end, discards it** and the device falls back to the default list. Warn before flashing.
+- The current effect is stored by **index**. Still append new effects at the **end** of a `RegisterAll()` block, so a
+  changed set at least resumes near the right effect.
+A `customeffects.h`, if present, overrides the standard set (checked first).
 
 ```cpp
 #pragma once

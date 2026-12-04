@@ -85,11 +85,34 @@ Effects live in `include/effects/matrix/` and follow the `PatternSM` naming conv
 
 ### UI Overhaul
 
-The web UI (`site/`, Preact + Vite) has been redesigned: effect categories and search, grid/list/category views, drag-to-reorder, enabled/disabled sections, system/light/dark theme, firmware version display, and a dev banner (on localhost) that can build and upload from the browser. See `CLAUDE.md` for the source map and `REVIEW.md` for open cleanup items.
+The web UI (`site/`, Preact + Vite) has been redesigned: effect categories and search, grid/list/category views, drag-to-reorder, enabled/disabled sections, system/light/dark theme, firmware version display, and a dev banner (on localhost) that can build and upload from the browser. See `CLAUDE.md` for the source map, `REVIEW.md` for the UI review history and `FORK_PLAN.md` for the current plan.
 
 ### Weather Integration
 
 Updated weather effect with improved data handling.
+
+## Fork Direction & Roadmap
+
+As of **December 2026** this fork **no longer tracks upstream**. It is being reshaped into a Mesmerizer-first project for my own hardware, and changes are not intended to go back upstream. The `upstream` remote is kept only for cherry-picking individual fixes by SHA.
+
+| Decision | Choice |
+|----------|--------|
+| Upstream | Cut loose after cherry-picking a short list of Mesmerizer-relevant fixes; the cut point gets the tag `upstream-cut-2026-12` |
+| Hardware | `mesmerizer` is the primary target. More boards may be added later as small per-device envs (git-ignored `devices.local.ini`) |
+| Platform | Stay on `espressif32 @ 6.13.0` + SmartMatrix for now. The upstream move to pioarduino (Arduino core 3.x) + HUB75-DMA is deferred, and will be done deliberately rather than through a merge |
+| Dependencies | Platform and libraries are **pinned exactly** in `platformio.ini` (FastLED 3.10.4+ breaks the build) |
+| Tooling | `pio` CLI + a task runner, with clangd for IDE support. The VS Code PlatformIO extension is optional |
+
+The full review and phased plan live in **[FORK_PLAN.md](FORK_PLAN.md)**, which covers the firmware, web UI, build/CI, upstream cherry-picks and admin workflow, with findings referenced by `file:line`. Earlier web-UI review passes are tracked in [REVIEW.md](REVIEW.md).
+
+| Phase | Scope | Status |
+|-------|-------|--------|
+| 0 · Safety | Pin deps; fix the reboot-on-bad-input crash, the effect fader, the live-preview socket leak and the interval-clear bug; confirmations on destructive resets; move the repo out of iCloud | Code done (Dec 2026); repo move pending |
+| 1 · Cut & slim | Upstream cherry-picks, slim `platformio.ini`, generated `build_timestamp.h`, lean CI, remove web-installer and other unused tooling | Next |
+| 2 · Firmware hardening | Effect commands through one queue on the draw task, name-keyed atomic persistence, honest HTTP status codes, thread-safe network effects | Planned |
+| 3 · Restructure | Board-profile header, dead-code removal, firmware-supplied effect metadata and settings schema, UI restructure and tests | Planned |
+
+> **Known issue until Phase 2:** saved effect settings (`effects.cfg`) are discarded whenever the *set* of registered effects changes, even when an effect is appended at the end. Flashing a build with added or removed effects resets effect order, enabled flags and per-effect settings.
 
 ---
 
