@@ -110,6 +110,8 @@ const MainApp = ({ onSwitchToLite }) => {
             </header>
 
             {/* Side drawer */}
+            {/* Phones only (CSS): tapping outside the open drawer closes it */}
+            {drawer && <div className="drawer-scrim" onClick={() => setDrawer(false)} aria-hidden="true" />}
             <nav className={`drawer${drawer ? '' : ' closed'}`}>
                 <div className="drawer-header">
                     <div className="flex-grow" />

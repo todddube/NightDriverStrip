@@ -684,7 +684,7 @@ button.fx-section-header:hover .fx-section-title { color: var(--accent); }
 
 /* header */
 .dev-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.dev-collapse { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.dev-collapse { display: flex; align-items: center; gap: 12px; flex: 1 1 16rem; min-width: 0; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .dev-collapse:hover .dev-headline { color: var(--accent); }
 .dev-collapse:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
 .dev-body { display: flex; flex-direction: column; gap: 14px; }
@@ -875,3 +875,24 @@ button.fx-section-header:hover .fx-section-title { color: var(--accent); }
 .lite-switch { margin-top: 8px; }
 
 .text-dim { color: var(--text-dim); }
+
+/* ── Small screens (phones) ─────────────────────────────────────────────────── */
+.drawer-scrim { display: none; }
+@media (max-width: 700px) {
+  /* The open drawer overlays the content (with a backdrop that closes it) instead of pushing
+     the page sideways past the screen edge */
+  .appbar.open { left: 0; }
+  .main-content, .main-content.open { padding: 12px 8px 24px calc(var(--drawer-cw) + 8px); }
+  .drawer:not(.closed) { z-index: 1400; box-shadow: var(--shadow-md); }
+  .drawer-scrim {
+    display: block; position: fixed; inset: 0; z-index: 1350;
+    background: rgba(0, 0, 0, 0.35);
+  }
+  .modal { max-height: calc(100vh - 24px); }
+}
+
+/* ── Touch screens: there is no hover, so the card's settings gear is always visible and
+      big enough for a finger ──────────────────────────────────────────────────── */
+@media (hover: none) {
+  .ec-gear { opacity: 0.8; width: 32px; height: 32px; top: 2px; right: 2px; }
+}
