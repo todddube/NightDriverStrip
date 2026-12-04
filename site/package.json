@@ -10,7 +10,7 @@
         "build": "vite build --emptyOutDir",
         "start": "vite --force",
         "local": "NO_GZIP=1 vite build --outDir ../dist-preview --emptyOutDir && vite preview --outDir ../dist-preview",
-        "test": "node --test src/",
+        "test": "node --test \"src/**/*.test.js\"",
         "lint": "eslint src"
     },
     "devDependencies": {
