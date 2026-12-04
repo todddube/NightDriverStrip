@@ -2,10 +2,13 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { wsPrefix } from "../espaddr";
 import { getJson } from "../api/device";
 import { StatsContext } from "./statsContext";
+import { usePageVisible } from "../hook/usePageVisible";
 
 const EffectsContext = createContext(undefined);
 const wsEndpoint   = `${wsPrefix}/effects`;
 const POLL_MS      = 30000;
+const WS_FAILURES_BEFORE_POLLING = 3;      // consecutive failed connects before falling back to polling
+const WS_MAX_BACKOFF_MS          = 30000;
 
 const EffectsProvider = ({ children }) => {
     const [effects,           setEffects]           = useState([]);
@@ -20,6 +23,10 @@ const EffectsProvider = ({ children }) => {
 
     const { effectsSocket } = useContext(StatsContext);
     const ws = useRef(null);
+    const visible = usePageVisible();
+    // The WebSocket kept failing: poll instead (and keep retrying the socket in the background)
+    const [socketDown, setSocketDown] = useState(false);
+    const usePolling = !effectsSocket || socketDown;
 
     // Stable fetch function — no dependencies, never gets aborted by state changes
     const fetchEffects = useCallback(async (signal) => {
@@ -42,33 +49,40 @@ const EffectsProvider = ({ children }) => {
         fetchEffects();
     }, [fetchEffects]);
 
-    // HTTP polling when not using WebSocket (30s interval, no immediate re-fetch on mount)
+    // HTTP polling when the WebSocket isn't available or keeps failing (30s interval), paused
+    // while the tab is hidden; catches up immediately when it becomes visible again.
     useEffect(() => {
-        if (effectsSocket) return;
+        if (!usePolling || !visible) return;
         const ctrl = new AbortController();
+        fetchEffects(ctrl.signal);
         const id = setInterval(() => fetchEffects(ctrl.signal), POLL_MS);
         return () => { clearInterval(id); ctrl.abort(); };
-    }, [effectsSocket, fetchEffects]);
+    }, [usePolling, visible, fetchEffects]);
 
     // Auto-advance (polling mode): re-fetch when the current effect should have rotated. At least
     // 1 s out, so a device reporting "0 ms left" can't cause a tight request loop.
     useEffect(() => {
-        if (effectsSocket || pinnedEffect || remainingUntil === null) return;
+        if (!usePolling || !visible || pinnedEffect || remainingUntil === null) return;
         const id = setTimeout(() => fetchEffects(), Math.max(remainingUntil - Date.now() + 250, 1000));
         return () => clearTimeout(id);
-    }, [remainingUntil, effectsSocket, pinnedEffect, fetchEffects]);
+    }, [remainingUntil, usePolling, visible, pinnedEffect, fetchEffects]);
 
     // WebSocket for live effect updates
     useEffect(() => {
         if (!effectsSocket) return;
         let reconnectTimer = null;
         let intentionalClose = false;
+        let failures = 0;
 
         const connect = () => {
             const sock = new WebSocket(wsEndpoint);
             ws.current = sock;
+            let opened = false;
 
             sock.onopen = () => {
+                opened = true;
+                failures = 0;
+                setSocketDown(false);
                 // Refresh full list when WebSocket connects (or reconnects)
                 fetchEffects();
             };
@@ -99,10 +113,18 @@ const EffectsProvider = ({ children }) => {
                 }
             };
 
+            // Reconnect with backoff (3 s doubling to 30 s). After a few failed connects, fall back
+            // to polling and report it, instead of silently showing stale state forever.
             sock.onclose = () => {
-                if (!intentionalClose) {
-                    reconnectTimer = setTimeout(connect, 3000);
+                if (intentionalClose) return;
+                if (!opened) failures++;
+                if (failures === WS_FAILURES_BEFORE_POLLING) {
+                    // Polling takes over; its fetches report through `error` if the device is unreachable
+                    console.warn('Effects WebSocket keeps failing; falling back to polling');
+                    setSocketDown(true);
                 }
+                const delay = Math.min(3000 * 2 ** Math.max(failures - 1, 0), WS_MAX_BACKOFF_MS);
+                reconnectTimer = setTimeout(connect, delay);
             };
 
             sock.onerror = () => sock.close();
