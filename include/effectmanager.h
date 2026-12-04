@@ -42,6 +42,7 @@
 #include <atomic>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <vector>
 
 class GFXBase;
@@ -125,6 +126,15 @@ class  EffectManager : public IJSONSerializable
     std::vector<std::reference_wrapper<IFrameEventListener>> _frameEventListeners;
     std::vector<std::reference_wrapper<IEffectEventListener>> _effectEventListeners;
 
+    // Guards _vEffects, _iCurrentEffect and _tempEffect. The draw task holds it for each frame
+    // (see DrawLoopTaskEntry) and every mutator takes it, so the web (async_tcp), IR remote,
+    // socket, CLI and JSON writer tasks can no longer reorder, delete or restart effects while
+    // one is being drawn. Recursive because mutators call each other (e.g. DeleteEffect ->
+    // NextEffect -> StartEffect). Listeners are notified with it held; that is deadlock-free
+    // because none of them takes a lock the draw task could be waiting for (AsyncTCP 3.x
+    // queues events without blocking, JSONWriter::FlagWriter is lock-free).
+    mutable std::recursive_mutex _effectsMutex;
+
     void construct(bool clearTempEffect);
 
     // Implementation is in effects.cpp
@@ -139,6 +149,12 @@ class  EffectManager : public IJSONSerializable
     }
 
 public:
+    using EffectsLock = std::unique_lock<std::recursive_mutex>;
+
+    // Hold the returned lock while iterating EffectsList() or holding a reference to an effect
+    // from outside the draw task.
+    [[nodiscard]] EffectsLock LockEffects() const { return EffectsLock(_effectsMutex); }
+
     static const uint csFadeButtonSpeed = 15 * 1000;
     static const uint csSmoothButtonSpeed = 60 * 1000;
 
@@ -251,7 +267,7 @@ public:
     bool AreEffectsEnabled() const;
     size_t GetCurrentEffectIndex() const;
     LEDStripEffect& GetCurrentEffect() const;
-    const String & GetCurrentEffectName() const;
+    String GetCurrentEffectName() const;   // by value: the effect may be gone once the lock is released
     void SetCurrentEffectIndex(size_t i);
     uint GetTimeUsedByCurrentEffect() const;
     uint GetTimeRemainingForCurrentEffect() const;

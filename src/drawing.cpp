@@ -287,6 +287,11 @@ void IRAM_ATTR DrawLoopTaskEntry(void *)
 
         auto graphics = g_ptrSystem->GetEffectManager().GetBaseGraphics()[0];
 
+        // Hold the effects lock for the whole frame (not the delay below): PrepareFrame,
+        // Update and PostProcessFrame all use the current effect, and other tasks must not
+        // swap, move or delete it halfway through. Mutators from other tasks wait at most a frame.
+        auto effectsLock = g_ptrSystem->GetEffectManager().LockEffects();
+
         graphics->PrepareFrame();
 
         if (nd_network::IsWiFiConnected())
@@ -313,6 +318,8 @@ void IRAM_ATTR DrawLoopTaskEntry(void *)
         }
 
         graphics->PostProcessFrame(localPixelsDrawn, wifiPixelsDrawn);
+
+        effectsLock.unlock();
 
         // Delay at least 2ms and not more than 1s until next frame is due
 

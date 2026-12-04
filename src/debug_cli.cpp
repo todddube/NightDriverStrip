@@ -309,6 +309,7 @@ std::string_view TabComplete(std::string_view partial, std::string_view full_lin
     else if (full_line.substr(0, 6) == "effect")
     {
         auto& effectManager = g_ptrSystem->GetEffectManager();
+        auto effectsLock = effectManager.LockEffects();
         std::string_view firstMatch = "";
         int matches = 0;
         size_t common_len = 0;
@@ -349,6 +350,7 @@ std::string_view TabComplete(std::string_view partial, std::string_view full_lin
 static std::optional<size_t> ResolveEffect(std::string_view arg)
 {
     auto& effectManager = g_ptrSystem->GetEffectManager();
+    auto effectsLock = effectManager.LockEffects();
 
     // Try as index first
     // Try as index first

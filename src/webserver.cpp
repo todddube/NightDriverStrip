@@ -321,6 +321,7 @@ void CWebServer::GetEffectListText(AsyncWebServerRequest * pRequest)
     auto response = new AsyncJsonResponse();
     auto& j = response->getRoot();
     auto& effectManager = g_ptrSystem->GetEffectManager();
+    auto effectsLock = effectManager.LockEffects();
 
     j["currentEffect"]         = effectManager.GetCurrentEffectIndex();
     j["millisecondsRemaining"] = effectManager.GetTimeRemainingForCurrentEffect();
@@ -637,8 +638,9 @@ void CWebServer::SetSettings(AsyncWebServerRequest * pRequest)
 
 bool CWebServer::CheckAndGetSettingsEffect(AsyncWebServerRequest * pRequest, std::shared_ptr<LEDStripEffect> & effect, bool post)
 {
-    auto effectsList = g_ptrSystem->GetEffectManager().EffectsList();
     auto effectIndex = GetEffectIndexFromParam(pRequest, post);
+    auto effectsLock = g_ptrSystem->GetEffectManager().LockEffects();
+    const auto& effectsList = g_ptrSystem->GetEffectManager().EffectsList();
 
     if (effectIndex < 0 || effectIndex >= effectsList.size())
     {

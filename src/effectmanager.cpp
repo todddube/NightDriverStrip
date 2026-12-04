@@ -129,6 +129,8 @@ void InitEffectsManager()
 
 void EffectManager::StartEffect()
 {
+    auto lock = LockEffects();
+
     // If there's a temporary effect override from the remote control active, we start that, else
     // we start the current regular effect
 
@@ -214,6 +216,8 @@ EffectManager::~EffectManager()
 
 void EffectManager::SetTempEffect(std::shared_ptr<LEDStripEffect> effect)
 {
+    auto lock = LockEffects();
+
     _tempEffect = effect;
 }
 
@@ -245,6 +249,8 @@ std::shared_ptr<GFXBase> EffectManager::g(int iChannel) const
 
 bool EffectManager::IsEffectEnabled(size_t i) const
 {
+    auto lock = LockEffects();
+
     if (i >= _vEffects.size())
     {
         debugW("Invalid index for IsEffectEnabled");
@@ -284,6 +290,8 @@ size_t EffectManager::EffectCount() const
 
 bool EffectManager::AreEffectsEnabled() const
 {
+    auto lock = LockEffects();
+
     return std::any_of(_vEffects.begin(), _vEffects.end(), [](const auto& pEffect){ return pEffect->IsEnabled(); } );
 }
 
@@ -297,8 +305,10 @@ LEDStripEffect& EffectManager::GetCurrentEffect() const
     return *(_tempEffect ? _tempEffect : _vEffects[_iCurrentEffect]);
 }
 
-const String & EffectManager::GetCurrentEffectName() const
+String EffectManager::GetCurrentEffectName() const
 {
+    auto lock = LockEffects();
+
     if (_tempEffect)
         return _tempEffect->FriendlyName();
 
@@ -307,6 +317,8 @@ const String & EffectManager::GetCurrentEffectName() const
 
 void EffectManager::SetCurrentEffectIndex(size_t i)
 {
+    auto lock = LockEffects();
+
     if (i >= _vEffects.size())
     {
         debugW("Invalid index for SetCurrentEffectIndex");
@@ -368,6 +380,8 @@ void EffectManager::PreviousPalette() const
 
 void EffectManager::LoadDefaultEffects()
 {
+    auto lock = LockEffects();
+
     _effectSetHashString = g_ptrEffectFactories->HashString();
 
     for (const auto &numberedFactory : g_ptrEffectFactories->GetDefaultFactories())
@@ -454,6 +468,8 @@ void EffectManager::LoadJSONEffects(const JsonArrayConst& effectsArray)
 //   use the AppendEffect() function for that.
 std::shared_ptr<LEDStripEffect> EffectManager::CopyEffect(size_t index)
 {
+    auto lock = LockEffects();
+
     if (index >= _vEffects.size())
     {
         debugW("Invalid index for CopyEffect");
@@ -558,6 +574,8 @@ std::shared_ptr<LEDStripEffect> GetSpectrumAnalyzer(CRGB color)
 
 bool EffectManager::Init()
 {
+    auto lock = LockEffects();
+
     for (const auto & _vEffect : _vEffects)
     {
         debugV("About to init effect %s", _vEffect->FriendlyName().c_str());
@@ -598,6 +616,8 @@ bool EffectManager::IsVUVisible() const
 
 void EffectManager::ClearRemoteColor(bool retainRemoteEffect)
 {
+    auto lock = LockEffects();
+
     if (!retainRemoteEffect)
         _tempEffect = nullptr;
 
@@ -695,6 +715,8 @@ void EffectManager::construct(bool clearTempEffect)
 
 bool EffectManager::DeserializeFromJSON(const JsonObjectConst& jsonObject)
 {
+    auto lock = LockEffects();
+
     ClearEffects();
 
     // "efs" is the array of serialized effect objects
@@ -771,6 +793,8 @@ bool EffectManager::DeserializeFromJSON(const JsonObjectConst& jsonObject)
 
 bool EffectManager::SerializeToJSON(JsonObject& jsonObject)
 {
+    auto lock = LockEffects();
+
     // Set JSON format version to be able to detect and manage future incompatible structural updates
     jsonObject[PTY_VERSION] = JSON_FORMAT_VERSION;
     jsonObject["ivl"] = _effectInterval;
@@ -792,6 +816,8 @@ bool EffectManager::SerializeToJSON(JsonObject& jsonObject)
 
 void EffectManager::EnableEffect(size_t i, bool skipSave)
 {
+    auto lock = LockEffects();
+
     if (i >= _vEffects.size())
     {
         debugW("Invalid index for EnableEffect");
@@ -816,6 +842,8 @@ void EffectManager::EnableEffect(size_t i, bool skipSave)
 
 void EffectManager::DisableEffect(size_t i, bool skipSave)
 {
+    auto lock = LockEffects();
+
     if (i >= _vEffects.size())
     {
         debugW("Invalid index for DisableEffect");
@@ -840,6 +868,8 @@ void EffectManager::DisableEffect(size_t i, bool skipSave)
 
 void EffectManager::MoveEffect(size_t from, size_t to)
 {
+    auto lock = LockEffects();
+
     if (from >= _vEffects.size() || to >= _vEffects.size())
     {
         debugW("Invalid index for MoveEffect");
@@ -878,6 +908,8 @@ void EffectManager::MoveEffect(size_t from, size_t to)
 //   is undefined but potentially messy.
 bool EffectManager::AppendEffect(std::shared_ptr<LEDStripEffect>& effect)
 {
+    auto lock = LockEffects();
+
     if (!effect->Init(_gfx))
         return false;
 
@@ -894,6 +926,8 @@ bool EffectManager::AppendEffect(std::shared_ptr<LEDStripEffect>& effect)
 // Deletes an effect from the effect list. Note that core effects cannot be deleted.
 bool EffectManager::DeleteEffect(size_t index)
 {
+    auto lock = LockEffects();
+
     if (index >= _vEffects.size())
     {
         debugW("Invalid index for DeleteEffect");
@@ -925,6 +959,8 @@ bool EffectManager::DeleteEffect(size_t index)
 
 void EffectManager::CheckEffectTimerExpired()
 {
+    auto lock = LockEffects();
+
     if (IsIntervalEternal() && !GetCurrentEffect().HasMaximumEffectTime())
         return;
 
@@ -946,6 +982,8 @@ void EffectManager::CheckEffectTimerExpired()
 
 void EffectManager::NextEffect(bool skipSave)
 {
+    auto lock = LockEffects();
+
     auto enabled = AreEffectsEnabled();
 
     do
@@ -965,6 +1003,8 @@ void EffectManager::NextEffect(bool skipSave)
 
 void EffectManager::PreviousEffect()
 {
+    auto lock = LockEffects();
+
     auto enabled = AreEffectsEnabled();
 
     do
@@ -988,6 +1028,8 @@ void EffectManager::PreviousEffect()
 
 void EffectManager::Update()
 {
+    auto lock = LockEffects();
+
     if ((_gfx[0])->GetLEDCount() == 0)
         return;
 
