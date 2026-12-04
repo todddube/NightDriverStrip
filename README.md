@@ -3,7 +3,7 @@
 > **This is a personal fork** of [Dave Plummer's NightDriverStrip](https://github.com/PlummersSoftwareLLC/NightDriverStrip).
 > Dave's original README is kept in [docs/UPSTREAM_README.md](docs/UPSTREAM_README.md).
 
-**Documentation:** [docs/FORK_PLAN.md](docs/FORK_PLAN.md) (review and roadmap) ·
+**Documentation:** [docs/STATUS.md](docs/STATUS.md) (where things stand, next steps) · [docs/FORK_PLAN.md](docs/FORK_PLAN.md) (review and roadmap) ·
 [docs/REST_API.md](docs/REST_API.md) (device HTTP/WebSocket API) ·
 [docs/CODEBASE_INTRO.md](docs/CODEBASE_INTRO.md) (architecture tour) ·
 [site/README.md](site/README.md) (web UI) · [CLAUDE.md](CLAUDE.md) (source map and conventions) ·

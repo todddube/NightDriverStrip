@@ -1,5 +1,9 @@
 # NightDriverStrip — Claude Code Guide
 
+> **Starting a session? Read [`docs/STATUS.md`](docs/STATUS.md) first.** It is the hand-off: current state, what is
+> verified vs. not (Phase 2 firmware has NOT run on hardware yet), and the next steps in order. Update it at the end of
+> every session.
+
 Personal fork of [Dave Plummer's NightDriverStrip](https://github.com/PlummersSoftwareLLC/NightDriverStrip):
 ESP32 firmware (PlatformIO + Arduino + FastLED) for addressable LED strips and matrices, plus a Preact web UI
 served from the device. The primary target is the author's **Mesmerizer** (64×32 HUB75) at `mesmerizer.local`
