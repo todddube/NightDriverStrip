@@ -80,6 +80,9 @@ std::shared_ptr<LEDStripEffect> EffectFactories::NumberedFactory::CreateEffect()
 {
     auto effect = factory();
 
+    if (effect)
+        effect->SetFactoryID(factoryId);
+
     // Disable the effect if we have one and we were asked to do so
     if (effect && LoadDisabled)
         effect->SetEnabled(false);

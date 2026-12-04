@@ -35,6 +35,7 @@
 
 #include <ArduinoJson.h>
 #include <atomic>
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -83,6 +84,18 @@ bool BoolFromText(const String& text);
 bool LoadJSONFile(const String & fileName, JsonDocument& jsonDoc);
 bool SaveToJSONFile(const String & fileName, IJSONSerializable& object);
 bool RemoveJSONFile(const String & fileName);
+
+namespace fs { class File; }
+
+// Crash-safe file replacement: writes to "<fileName>.tmp", and only when that succeeded removes
+// the old file and renames the new one into place. writeContent returns the number of bytes it
+// wrote; 0 counts as failure. If power is lost between the remove and the rename, the next
+// RecoverInterruptedWrite (called by LoadJSONFile and other readers) finishes the job.
+bool WriteFileAtomically(const String & fileName, const std::function<size_t(fs::File&)>& writeContent);
+
+// If fileName is missing but its ".tmp" is present, a write was interrupted after the old file
+// was removed: rename the complete .tmp into place. Otherwise drops any stale .tmp.
+void RecoverInterruptedWrite(const String & fileName);
 
 #define JSON_WRITER_DELAY 3000
 

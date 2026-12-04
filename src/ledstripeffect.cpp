@@ -105,6 +105,8 @@ LEDStripEffect::LEDStripEffect(const JsonObjectConst&  jsonObject)
         _enabled = jsonObject["es"].as<int>() == 1;
     if (jsonObject["mt"].is<size_t>())
         _maximumEffectTime = jsonObject["mt"];
+    if (jsonObject["fi"].is<const char*>())
+        _factoryId = strtoull(jsonObject["fi"].as<const char*>(), nullptr, 16);
 
     // Pull the migrations bitmap from the JSON object if it has one, otherwise default to "nothing set"
     uint performedMigrations = 0;
@@ -365,6 +367,8 @@ bool LEDStripEffect::SerializeToJSON(JsonObject& jsonObject)
         jsonDoc["mt"]           = _maximumEffectTime;
     if (_coreEffect)
         jsonDoc[PTY_COREEFFECT] = 1;
+    if (_factoryId)
+        jsonDoc["fi"]           = fnv1a::hash_to_string(_factoryId);   // hex string: 64-bit safe in JSON
 
     return SetIfNotOverflowed(jsonDoc, jsonObject, __PRETTY_FUNCTION__);
 }

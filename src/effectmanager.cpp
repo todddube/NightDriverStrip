@@ -32,6 +32,7 @@
 #include <algorithm>
 #include <FS.h>
 #include <limits>
+#include <optional>
 #include <set>
 #include <SPIFFS.h>
 
@@ -165,16 +166,10 @@ std::optional<JsonObjectConst> LoadEffectsJSONFile(JsonDocument& jsonDoc)
         return {};
     }
 
-    auto jsonVersion = jsonObject[PTY_EFFECTSETVER];
-
-    // Only return the JSON object if the persistent version matches the current one
-    if (jsonVersion.is<String>()
-        && g_ptrEffectFactories->HashString() == jsonVersion.as<String>())
-    {
-        return jsonObject;
-    }
-
-    return {};
+    // The saved list used to be discarded whenever its effect-set hash differed from the current
+    // build's, i.e. whenever any effect was added to or removed from effects.cpp. It is now merged
+    // with the current default list instead (see EffectManager::LoadJSONEffects).
+    return jsonObject;
 }
 
 //
@@ -411,8 +406,11 @@ void EffectManager::SaveCurrentEffectIndex()
 }
 
 // Reads the current effect index from its own file. Returns true if the index was successfully read.
-bool EffectManager::ReadCurrentEffectIndex(size_t& index)
+// The file holds the index on the first line and, since Dec 2026, the effect's name on the second,
+// so the effect can be found again if the list was reordered or merged in between.
+bool EffectManager::ReadCurrentEffectIndex(size_t& index, String& name)
 {
+    RecoverInterruptedWrite(CURRENT_EFFECT_CONFIG_FILE);
     File file = SPIFFS.open(CURRENT_EFFECT_CONFIG_FILE);
     bool readIndex = false;
 
@@ -427,6 +425,9 @@ bool EffectManager::ReadCurrentEffectIndex(size_t& index)
             if (!valueString.isEmpty())
             {
                 index = strtoul(valueString.c_str(), nullptr, 10);
+                int newline = valueString.indexOf('\n');
+                name = newline >= 0 ? valueString.substring(newline + 1) : String();
+                name.trim();
                 readIndex = true;
             }
         }
@@ -437,31 +438,124 @@ bool EffectManager::ReadCurrentEffectIndex(size_t& index)
     return readIndex;
 }
 
-void EffectManager::LoadJSONEffects(const JsonArrayConst& effectsArray)
+// LoadJSONEffects
+//
+// Builds the effect list from a saved effects array, merged with the current default list
+// (LoadEffectFactories in effects.cpp), so that changing effects.cpp no longer wipes the saved list:
+//  - Saved effects keep their saved order, enabled state and settings.
+//  - A saved core effect is matched to its default-list entry by factory ID ("fi": effect type plus
+//    constructor arguments). Entries saved before factory IDs were recorded are matched by effect
+//    type, preferring an entry with the same name.
+//  - Saved core effects whose entry is gone from the default list are dropped.
+//  - Default entries with no saved counterpart (newly added effects) are appended at the end.
+//  - User copies (non-core) are kept as long as their effect type still exists.
+// Changing an effect's constructor arguments in effects.cpp gives it a new factory ID, so it is
+// treated as removed and re-added (its saved settings are dropped).
+//
+// Returns true if the resulting list differs from what was saved, so the caller can persist it.
+bool EffectManager::LoadJSONEffects(const JsonArrayConst& effectsArray)
 {
-    std::set<int> loadedEffectNumbers;
-
-    // Create effects from JSON objects, using the respective factories in g_EffectFactories
     auto& jsonFactories = g_ptrEffectFactories->GetJSONFactories();
+    const auto& defaults = g_ptrEffectFactories->GetDefaultFactories();
+
+    std::vector<bool> claimed(defaults.size(), false);
+    std::vector<std::optional<String>> defaultNames(defaults.size());   // filled lazily, only for legacy entries
+    bool changed = false;
+
+    auto findUnclaimed = [&](const std::function<bool(size_t)>& matches) -> std::optional<size_t>
+    {
+        for (size_t i = 0; i < defaults.size(); i++)
+            if (!claimed[i] && matches(i))
+                return i;
+        return std::nullopt;
+    };
+
+    auto defaultName = [&](size_t i) -> const String&
+    {
+        if (!defaultNames[i])
+        {
+            auto probe = defaults[i].CreateEffect();
+            defaultNames[i] = probe ? probe->FriendlyName() : String();
+        }
+        return *defaultNames[i];
+    };
 
     for (auto effectObject : effectsArray)
     {
-        int effectNumber = effectObject[PTY_EFFECTNR];
+        auto effectNumber = static_cast<EffectId>(effectObject[PTY_EFFECTNR].as<int>());
         auto factoryEntry = jsonFactories.find(effectNumber);
 
         if (factoryEntry == jsonFactories.end())
+        {
+            debugI("Dropping saved effect \"%s\": its type is no longer built", effectObject["fn"].as<const char*>());
+            changed = true;
             continue;
+        }
 
         auto pEffect = factoryEntry->second(effectObject);
-        if (pEffect)
+        if (!pEffect)
         {
-            if (effectObject[PTY_COREEFFECT].as<int>())
-                pEffect->MarkAsCoreEffect();
-
-            _vEffects.push_back(pEffect);
-            loadedEffectNumbers.insert(effectNumber);
+            changed = true;
+            continue;
         }
+
+        if (effectObject[PTY_COREEFFECT].as<int>())
+        {
+            std::optional<size_t> match;
+
+            if (pEffect->FactoryID())
+            {
+                match = findUnclaimed([&](size_t i) { return defaults[i].FactoryID() == pEffect->FactoryID(); });
+            }
+            else
+            {
+                // Only compare names (which means constructing the default effect) when several
+                // unclaimed entries share this effect type, e.g. the two Picasso3in1 variants
+                auto sameType = std::count_if(defaults.begin(), defaults.end(), [&](const auto& nf)
+                    { return nf.EffectID() == effectNumber && !claimed[&nf - &defaults[0]]; });
+
+                if (sameType > 1)
+                    match = findUnclaimed([&](size_t i) { return defaults[i].EffectID() == effectNumber && defaultName(i) == pEffect->FriendlyName(); });
+                if (!match)
+                    match = findUnclaimed([&](size_t i) { return defaults[i].EffectID() == effectNumber; });
+                changed = true;     // persist the factory ID we're about to assign
+            }
+
+            if (!match)
+            {
+                debugI("Dropping saved effect \"%s\": it is no longer in the default list", pEffect->FriendlyName().c_str());
+                changed = true;
+                continue;
+            }
+
+            claimed[*match] = true;
+            pEffect->SetFactoryID(defaults[*match].FactoryID());
+            pEffect->MarkAsCoreEffect();
+        }
+        else
+        {
+            pEffect->SetFactoryID(0);
+        }
+
+        _vEffects.push_back(pEffect);
     }
+
+    for (size_t i = 0; i < defaults.size(); i++)
+    {
+        if (claimed[i])
+            continue;
+
+        auto pEffect = defaults[i].CreateEffect();
+        if (!pEffect)
+            continue;
+
+        debugI("Adding new effect \"%s\" to the saved effect list", pEffect->FriendlyName().c_str());
+        pEffect->MarkAsCoreEffect();
+        _vEffects.push_back(pEffect);
+        changed = true;
+    }
+
+    return changed;
 }
 
 // Creates a copy of an existing effect in the list. Note that the effect is created but not yet added to the effect list;
@@ -499,6 +593,7 @@ std::shared_ptr<LEDStripEffect> EffectManager::CopyEffect(size_t index)
         return nullptr;
 
     copiedEffect->SetEnabled(false);
+    copiedEffect->SetFactoryID(0);   // a copy is a user effect, not the default-list entry it came from
 
     return copiedEffect;
 }
@@ -518,32 +613,19 @@ void RemoveEffectManagerConfig()
 {
     RemoveJSONFile(EFFECTS_CONFIG_FILE);
     // We take the liberty of also removing the file with the current effect config index
-    SPIFFS.remove(CURRENT_EFFECT_CONFIG_FILE);
+    RemoveJSONFile(CURRENT_EFFECT_CONFIG_FILE);
 }
 
 void WriteCurrentEffectIndexFile()
 {
-    SPIFFS.remove(CURRENT_EFFECT_CONFIG_FILE);
-
-    File file = SPIFFS.open(CURRENT_EFFECT_CONFIG_FILE, FILE_WRITE);
-
-    if (!file)
+    auto& effectManager = g_ptrSystem->GetEffectManager();
+    String content;
     {
-        debugE("Unable to open file %s for writing!", CURRENT_EFFECT_CONFIG_FILE);
-        return;
+        auto lock = effectManager.LockEffects();
+        content = String(effectManager.GetCurrentEffectIndex()) + "\n" + effectManager.GetCurrentEffectName();
     }
 
-    auto bytesWritten = file.print(g_ptrSystem->GetEffectManager().GetCurrentEffectIndex());
-    debugI("Number of bytes written to file %s: %zu", CURRENT_EFFECT_CONFIG_FILE, (size_t)bytesWritten);
-
-    file.flush();
-    file.close();
-
-    if (bytesWritten == 0)
-    {
-        debugE("Unable to write to file %s!", CURRENT_EFFECT_CONFIG_FILE);
-        SPIFFS.remove(CURRENT_EFFECT_CONFIG_FILE);
-    }
+    WriteFileAtomically(CURRENT_EFFECT_CONFIG_FILE, [&](File& file) { return file.print(content); });
 }
 
 //
@@ -729,11 +811,10 @@ bool EffectManager::DeserializeFromJSON(const JsonObjectConst& jsonObject)
         return true;
     }
 
-    // Check if there's a persisted effect set version, and remember it if so
-    if (jsonObject[PTY_EFFECTSETVER].is<String>())
-        _effectSetHashString = jsonObject[PTY_EFFECTSETVER].as<String>();
+    // The merged list always corresponds to the current default set
+    _effectSetHashString = g_ptrEffectFactories->HashString();
 
-    LoadJSONEffects(effectsArray);
+    bool listChanged = LoadJSONEffects(effectsArray);
 
     // If no effects were successfully loaded from JSON, it loads the default effects.
     if (_vEffects.empty())
@@ -763,12 +844,26 @@ bool EffectManager::DeserializeFromJSON(const JsonObjectConst& jsonObject)
     SetInterval(jsonObject["ivl"].is<uint>() ? jsonObject["ivl"] : DEFAULT_EFFECT_INTERVAL, true);
 
     // Try to read the effectindex from its own file. If that fails, "cei" may contain the current effect index instead
-    if (!ReadCurrentEffectIndex(_iCurrentEffect) && jsonObject["cei"].is<size_t>())
+    String currentEffectName;
+    if (!ReadCurrentEffectIndex(_iCurrentEffect, currentEffectName) && jsonObject["cei"].is<size_t>())
         _iCurrentEffect = jsonObject["cei"];
+
+    // If the effect at the saved index isn't the one that was current (the list was merged or
+    // reordered since), look it up by name
+    if (!currentEffectName.isEmpty()
+        && (_iCurrentEffect >= EffectCount() || _vEffects[_iCurrentEffect]->FriendlyName() != currentEffectName))
+    {
+        auto it = std::find_if(_vEffects.begin(), _vEffects.end(), [&](const auto& e) { return e->FriendlyName() == currentEffectName; });
+        if (it != _vEffects.end())
+            _iCurrentEffect = it - _vEffects.begin();
+    }
 
     // Make sure that if we read an index, it's sane
     if (_iCurrentEffect >= EffectCount())
         _iCurrentEffect = EffectCount() - 1;
+
+    if (listChanged)
+        SaveEffectManagerConfig();
 
     construct(true);
 

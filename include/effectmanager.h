@@ -138,10 +138,10 @@ class  EffectManager : public IJSONSerializable
     void construct(bool clearTempEffect);
 
     // Implementation is in effects.cpp
-    void LoadJSONEffects(const JsonArrayConst& effectsArray);
+    bool LoadJSONEffects(const JsonArrayConst& effectsArray);
 
     static void SaveCurrentEffectIndex();
-    static bool ReadCurrentEffectIndex(size_t& index);
+    static bool ReadCurrentEffectIndex(size_t& index, String& name);
 
     void ClearEffects()
     {

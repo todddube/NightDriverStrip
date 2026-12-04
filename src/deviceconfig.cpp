@@ -69,7 +69,9 @@ void DeviceConfig::SaveToJSON() const
 DeviceConfig::DeviceConfig()
 {
     writerIndex = g_ptrSystem->GetJSONWriter().RegisterWriter(
-        [this] { assert(SaveToJSONFile(DEVICE_CONFIG_FILE, *this)); }
+        // Not assert(SaveToJSONFile(...)): a failed save aborted (rebooted) the device, and with
+        // NDEBUG the save would not run at all.
+        [this] { if (!SaveToJSONFile(DEVICE_CONFIG_FILE, *this)) debugE("Saving %s failed", DEVICE_CONFIG_FILE); }
     );
 
     auto jsonDoc = CreateJsonDocument();

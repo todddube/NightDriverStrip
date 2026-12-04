@@ -165,9 +165,74 @@ bool BoolFromText(const String& text)
     return text == "true" || strtol(text.c_str(), nullptr, 10);
 }
 
+static String TempFileName(const String & fileName)
+{
+    return fileName + ".tmp";
+}
+
+void RecoverInterruptedWrite(const String & fileName)
+{
+    const String tempName = TempFileName(fileName);
+
+    if (!SPIFFS.exists(tempName))
+        return;
+
+    if (SPIFFS.exists(fileName))
+    {
+        // The old file is still there, so the .tmp is an unfinished write: keep the old one
+        SPIFFS.remove(tempName);
+        return;
+    }
+
+    debugW("Recovering %s from an interrupted write", fileName.c_str());
+    if (!SPIFFS.rename(tempName, fileName))
+        debugE("Could not rename %s to %s", tempName.c_str(), fileName.c_str());
+}
+
+bool WriteFileAtomically(const String & fileName, const std::function<size_t(fs::File&)>& writeContent)
+{
+    const String tempName = TempFileName(fileName);
+
+    SPIFFS.remove(tempName);
+    File file = SPIFFS.open(tempName, FILE_WRITE);
+
+    if (!file)
+    {
+        debugE("Unable to open file %s for writing!", tempName.c_str());
+        return false;
+    }
+
+    size_t bytesWritten = writeContent(file);
+    file.flush();
+    file.close();
+
+    debugI("Number of bytes written to file %s: %zu", fileName.c_str(), bytesWritten);
+
+    if (bytesWritten == 0)
+    {
+        debugE("Unable to write to file %s!", fileName.c_str());
+        SPIFFS.remove(tempName);
+        return false;
+    }
+
+    // SPIFFS can't rename onto an existing name, so remove first. A power cut between these two
+    // calls leaves only the complete .tmp, which RecoverInterruptedWrite puts back in place.
+    SPIFFS.remove(fileName);
+
+    if (!SPIFFS.rename(tempName, fileName))
+    {
+        debugE("Could not rename %s to %s", tempName.c_str(), fileName.c_str());
+        return false;
+    }
+
+    return true;
+}
+
 bool LoadJSONFile(const String & fileName, JsonDocument& jsonDoc)
 {
     bool jsonReadSuccessful = false;
+
+    RecoverInterruptedWrite(fileName);
 
     File file = SPIFFS.open(fileName);
 
@@ -210,34 +275,14 @@ bool SaveToJSONFile(const String & fileName, IJSONSerializable& object)
         return false;
     }
 
-    SPIFFS.remove(fileName);
-
-    File file = SPIFFS.open(fileName, FILE_WRITE);
-
-    if (!file)
-    {
-        debugE("Unable to open file %s to write JSON!", fileName.c_str());
-        return false;
-    }
-
-    size_t bytesWritten = serializeJson(jsonDoc, file);
-    debugI("Number of bytes written to JSON file %s: %zu", fileName.c_str(), (size_t)bytesWritten);
-
-    file.flush();
-    file.close();
-
-    if (bytesWritten == 0)
-    {
-        debugE("Unable to write JSON to file %s!", fileName.c_str());
-        SPIFFS.remove(fileName);
-        return false;
-    }
-
-    return true;
+    // Written to a temporary file and renamed into place, so a power cut mid-write can't leave
+    // a truncated or missing config (it used to remove the old file first, then write).
+    return WriteFileAtomically(fileName, [&](File& file) { return serializeJson(jsonDoc, file); });
 }
 
 bool RemoveJSONFile(const String & fileName)
 {
+    SPIFFS.remove(TempFileName(fileName));
     return SPIFFS.remove(fileName);
 }
 

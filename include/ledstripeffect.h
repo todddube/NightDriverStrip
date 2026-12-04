@@ -92,6 +92,11 @@ class LEDStripEffect : public IJSONSerializable
 
     bool   _coreEffect = false;
 
+    // Which default-list entry (effect type + constructor arguments) created this effect; 0 for
+    // user copies and effects saved before this was recorded. Persisted as "fi", and used to merge
+    // a saved effect list with the current default list (see EffectManager::LoadJSONEffects).
+    FactoryId _factoryId = 0;
+
     // This "lazy loads" the SettingSpec instances for LEDStripEffect. Note that it adds the actual
     // instances to a static vector, meaning they are loaded once for all effects. The _settingSpecReferences
     // instance variable vector only contains reference_wrappers to the actual SettingSpecs to save
@@ -270,6 +275,8 @@ class LEDStripEffect : public IJSONSerializable
     virtual void SetEnabled(bool enabled);
     void MarkAsCoreEffect();
     bool IsCoreEffect() const;
+    FactoryId FactoryID() const { return _factoryId; }
+    void SetFactoryID(FactoryId factoryId) { _factoryId = factoryId; }
 
     // Lazily loads the SettingsSpecs for this effect if they haven't been loaded yet, and
     // returns a vector with reference_wrappers to them.
