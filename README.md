@@ -8,7 +8,7 @@
 [docs/CODEBASE_INTRO.md](docs/CODEBASE_INTRO.md) (architecture tour) ·
 [site/README.md](site/README.md) (web UI) · [CLAUDE.md](CLAUDE.md) (source map and conventions) ·
 [docs/REVIEW.md](docs/REVIEW.md) (UI review history) · [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) (upstream style rules) ·
-**[docs/OWNER_TODO.md](docs/OWNER_TODO.md) (things that need me)**
+**[docs/OWNER_TODO.md](docs/OWNER_TODO.md) (things that need me)** · [docs/BACKUP.md](docs/BACKUP.md) (backup & restore)
 
 ## A Note of Gratitude — Standing on the Shoulders of Dave Plummer
 

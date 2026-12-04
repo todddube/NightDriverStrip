@@ -17,6 +17,9 @@ _Last updated 2026-12-04._
     workflow through the API did **not** help (later code pushes still started nothing), so this needs the web UI.
   - Also on 2026-12-04: the only failed run (the Node 22 test glob) is fixed. Dependabot PR #3 (vite 8.0.16) was
     closed as superseded (main has 8.3.5). Dependabot alerts: 0. Issues are disabled on this repo.
+- [ ] **Bit-exact backup first (USB):** connect the Mesmerizer over USB and run `make flash-dump`. The 2026-12-04 backup
+      (see [BACKUP.md](BACKUP.md)) has git, settings and a rebuilt image, but no raw flash dump, because the board wasn't
+      on USB. Only a flash dump captures the exact running firmware, Wi-Fi/NVS and SPIFFS.
 - [ ] **Flash and check the board** (Phase 0–2 firmware; nothing has run on hardware yet). First run
       `make effects > /tmp/effects-before.txt` (the current order and enabled state), then `make ota`. This is the first
       upload through `mesmerizer.local` (the board's IP moved from .36 to .24). Then check:

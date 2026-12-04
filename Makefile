@@ -10,7 +10,8 @@ SITE := cd site &&
 
 .DEFAULT_GOAL := help
 .PHONY: help build ota usb monitor flash-monitor ui ui-build lint test check ide size clean \
-        deps-check release recover status effects esptool-version
+        deps-check release recover status effects esptool-version backup-device restore-device \
+        flash-dump flash-restore
 
 help: ## List tasks
 	@awk 'BEGIN{FS=":.*## "} /^[a-z-]+:.*## /{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -79,6 +80,29 @@ recover: ## Erase flash and write a full merged image over USB (wipes settings!)
 	@read -p "Erase ALL flash (Wi-Fi config, settings, effects) and write $(IMAGE)? [y/N] " a && [ "$$a" = y ]
 	$(ESPTOOL) --chip esp32 erase_flash
 	$(ESPTOOL) --chip esp32 write_flash 0x0 $(IMAGE)
+
+# ---- Backups (see docs/BACKUP.md) -----------------------------------------
+BACKUP_DIR ?= backups/$(shell date +%Y-%m-%d)
+FLASH_SIZE ?= 0x800000
+PORT_ARG    = $(if $(PORT),--port $(PORT),)
+
+backup-device: ## Export device + effect settings over the API to $(BACKUP_DIR)/device/
+	mkdir -p $(BACKUP_DIR)/device
+	python3 tools/device_backup.py backup --host $(HOST) --out $(BACKUP_DIR)/device
+
+restore-device: ## Dry-run a settings restore: FILE=... (add APPLY=1 to write)
+	@test -f "$(FILE)" || { echo "Usage: make restore-device FILE=backups/.../device-backup-*.json [APPLY=1]"; exit 1; }
+	python3 tools/device_backup.py restore "$(FILE)" --host $(HOST) $(if $(APPLY),--apply,)
+
+flash-dump: ## USB: read the WHOLE 8 MB flash (firmware, Wi-Fi/NVS, SPIFFS) to $(BACKUP_DIR)/flash/ [PORT=...]
+	mkdir -p $(BACKUP_DIR)/flash
+	$(ESPTOOL) --chip esp32 $(PORT_ARG) --baud 921600 read_flash 0 $(FLASH_SIZE) $(BACKUP_DIR)/flash/mesmerizer-flash-$(shell date +%Y%m%d-%H%M%S).bin
+	cd $(BACKUP_DIR)/flash && shasum -a 256 *.bin > SHA256SUMS
+
+flash-restore: ## USB: write a full flash dump back, exactly as it was: IMAGE=... [PORT=...]
+	@test -f "$(IMAGE)" || { echo "Usage: make flash-restore IMAGE=backups/.../flash/mesmerizer-flash-*.bin"; exit 1; }
+	@read -p "Overwrite the ENTIRE flash with $(IMAGE)? [y/N] " a && [ "$$a" = y ]
+	$(ESPTOOL) --chip esp32 $(PORT_ARG) --baud 921600 write_flash 0x0 $(IMAGE)
 
 esptool-version: ## Check the esptool that `make recover` would use
 	$(ESPTOOL) version

@@ -46,3 +46,6 @@ lib/*
 
 # Saved firmware images (make release)
 releases/
+
+# Local backups (device exports, firmware images, git bundles)
+backups/
