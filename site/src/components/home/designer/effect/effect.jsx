@@ -5,7 +5,7 @@ import { EffectsContext } from '../../../../context/effectsContext';
 import { getEffectCategory, getCategory } from '../../../../util/categories';
 
 const Effect = ({ effect, effectIndex, effectEnable, navigateTo, requestRunning, gridLayout, reorderable = false, onDragStart, onDragOver }) => {
-    const { activeInterval, remainingInterval, pinnedEffect, currentEffect } = useContext(EffectsContext);
+    const { activeInterval, remainingUntil, pinnedEffect, currentEffect } = useContext(EffectsContext);
     const [progress, setProgress] = useState(0);
     const [cfgOpen, setCfgOpen] = useState(false);
     const selected = Number(effectIndex) === currentEffect;
@@ -13,14 +13,12 @@ const Effect = ({ effect, effectIndex, effectEnable, navigateTo, requestRunning,
     const hueStyle = { '--hue': category.hue };
 
     useEffect(() => {
-        if (!selected || !remainingInterval) { setProgress(0); return; }
-        const ref = Date.now() + remainingInterval;
-        const id = setInterval(() => {
-            const left = ref - Date.now();
-            if (left >= 0) setProgress((left / activeInterval) * 100);
-        }, 300);
+        if (!selected || remainingUntil === null || !activeInterval) { setProgress(0); return; }
+        const tick = () => setProgress((Math.max(remainingUntil - Date.now(), 0) / activeInterval) * 100);
+        tick();
+        const id = setInterval(tick, 300);
         return () => clearInterval(id);
-    }, [remainingInterval, selected, activeInterval]);
+    }, [remainingUntil, selected, activeInterval]);
 
     const cls = [
         'effect-card',
