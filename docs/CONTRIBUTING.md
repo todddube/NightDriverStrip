@@ -10,7 +10,7 @@ I realize it's easier to fork a project than it is to properly extend the classe
 
 If you're doing something truly obscure, like adding support for an LED type that almost no one else would need, I can see a fork being reasonable.  But if others could in general benefit from what you're doing, please do it in such a way that it goes back into the main tree for everyone's benefit!
 
-_(This is an exact copy of the equally-named section of [README.md](README.md))_
+_(This is an exact copy of the equally-named section of [the upstream README](UPSTREAM_README.md))_
 
 ## Contributing, and the BlinkenPerBit Metric
 

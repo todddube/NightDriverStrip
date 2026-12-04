@@ -1,4 +1,4 @@
-// Single entry point for talking to the device's REST API (see REST_API.md).
+// Single entry point for talking to the device's REST API (see docs/REST_API.md).
 // Every call goes through request(), which turns HTTP error statuses into
 // exceptions — plain fetch() only rejects on network failure.
 import { httpPrefix } from '../espaddr';

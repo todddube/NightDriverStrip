@@ -75,6 +75,21 @@ The real problems sit in four places:
 5. **Fix the effect fader.** `255 * (e / msFadeTime)` uses integer division, so the value is 0 for the first and last 2 s of every effect (`effectmanager.cpp:1024,1028`). Check on the board whether this causes a visible blackout. **P1 S**
 
 ### Phase 1: Cut and slim (≈1 day)
+
+**Status 2026-12-04: done**, with these deviations from the original plan below:
+- **Cherry-picks:** applied `e33f7ddb` (ledbuffer crash) and `da346e22` (socket/NTP race), tagged `upstream-cut-2026-12`.
+  - Skipped `6d0fb0a2`: it needs upstream's `itaskservice` refactor.
+  - Deferred `966c1e8a`, `6d9f9ac2` and `5864c840` to Phase 2 #2. They sit on upstream refactors (`AudioService`, `make_unique_internal`, the split persistence file). `6d9f9ac2` mostly repairs a regression from `966c1e8a` that the fork never had, and the fork's IR remote already installs without the IRAM flag. Phase 2 #2 will reuse their ideas: serialize into an internal-RAM text buffer before the flash write, and a timed SmartMatrix swap wait.
+- **`platformio.ini`:** 1421 → about 160 lines. The effective `mesmerizer` config was verified identical with `pio project config`. Envs are `mesmerizer` and `mesmerizer_usb`; per-device settings go in a git-ignored `*.local.ini` (`devices.example.ini`). The build cache moved to `~/.cache/nightdriverstrip-pio`.
+- **`build_timestamp.h`:** stays in `include/`, because `vite.config.mjs` reads it, but it is now generated and git-ignored. It is written only by `build_timestamp.py`, which runs first. The UI bundle and firmware now carry the same build time (verified).
+- **`bake_site.py`:** the "skip if unchanged" idea was **dropped**. The bundle embeds the firmware build time, so skipping would bring back the mismatch, and the Vite build takes about 2 s. It skips only for `compiledb`/`clean`.
+- **Deletions:** everything in item 5 except `3DModel/` (the Mesmerizer stand: your hardware) and `samples/` (frame senders for the incoming-socket server, which is still compiled in; decide in Phase 2 #6). Also deleted `show_envs.py`, `check_syntax.py`, `audit_*.py`, the Postman collection, `config/feature_flags.json`, `config/ci_exclude.json` and `data/`.
+- **Docs:** reference docs moved to `docs/`. Dave's original README moved intact to `docs/UPSTREAM_README.md`, and the top-level README is now fork-only.
+- **Device address:** the board's DHCP IP moved (.36 → .24), so everything now uses `mesmerizer.local`.
+  - macOS waits about 5 s for an IPv6 (AAAA) answer the ESP32 never sends. The Vite dev server therefore resolves the name to IPv4 once at startup (`__DEV_DEVICE_ADDRESS__`), and the Makefile uses `curl -4`. espota is IPv4-only and unaffected.
+  - The firmware-side fix is Phase 2 #5.
+- **Tooling:** a `Makefile` instead of `just` (make is already installed, just isn't), plus a `.clangd` file tested with Xcode's clangd: it resolves the full xtensa build.
+
 1. Cherry-pick the upstream fixes in §5, then run `git tag upstream-cut-2026-12`.
 2. Replace `platformio.ini` with the slim skeleton in §4, and put per-device ports and OTA auth in a git-ignored `devices.local.ini`.
 3. **`build_timestamp.h`:**
@@ -115,6 +130,7 @@ The real problems sit in four places:
    - Short-packet underflow (`network.cpp:612-618`).
    - Palette bound check (`jsonserializer.cpp:139`).
    - `delay(3000)` in an async handler (`webserver.cpp:779`).
+   - mDNS: make `.local` lookups fast for every client. Either enable IPv6 so the ESP32 answers AAAA queries, or check that the responder sends a negative AAAA answer. Today every non-IPv4-only lookup on macOS stalls about 5 s (found 2026-12-04).
    - Missing return in `CalcDelayUntilNextFrame` (`drawing.cpp`).
    - Flash wear: `current.cfg` is written on every rotation and on every boot.
 6. **Turn off the servers you don't use (P2 S).**
@@ -261,13 +277,13 @@ Expect conflicts: upstream applied some of these after splitting files. Skip `55
 
 **You don't need the VS Code PlatformIO extension.** The Homebrew `pio` CLI already builds, uploads and monitors. The extension's main draw is IntelliSense, and that is slow and gives the false errors CLAUDE.md warns about.
 
-Better setup:
-1. Run `pio run -e mesmerizer -t compiledb`, which produces `compile_commands.json`.
-2. Install the **clangd** VS Code extension and disable C/C++ IntelliSense.
-3. Add a `.clangd` file that strips the xtensa-only flags (`-mlongcalls`, `-mfix-esp32-psram-cache-issue`, `-fstrict-volatile-bitfields`, `-mtext-section-literals`).
-4. Git-ignore `compile_commands.json` and `.cache/`.
+Setup (done in Phase 1):
+1. `make ide` runs `pio run -e mesmerizer -t compiledb`, which writes `compile_commands.json` (git-ignored) and skips the UI build.
+2. Install the **clangd** VS Code extension (`llvm-vs-code-extensions.vscode-clangd`) and disable C/C++ IntelliSense, or uninstall `cpptools` and the PlatformIO IDE extension.
+3. In VS Code settings, set `"clangd.arguments": ["--query-driver=**/xtensa-esp32-elf-*"]`.
+4. The committed `.clangd` strips the xtensa-only flags. With it, `clangd --check=src/webserver.cpp` parses the whole file with the real ESP32 headers.
 
-Proposed `justfile` (`brew install just`):
+As built, this is a `Makefile` (run `make` to list tasks), not a `justfile`. The original proposal:
 
 | Task | Does |
 |---|---|

@@ -21,7 +21,6 @@
   - [Get effect setting specifications](#get-effect-setting-specifications)
   - [Effect settings](#effect-settings)
   - [Reset configuration and/or device](#reset-configuration-andor-device)
-- [Postman collection](#postman-collection)
 - [WebSockets](#websockets)
   - [Effect events](#effect-events)
   - [Color data](#color-data)
@@ -38,7 +37,7 @@ On devices with WiFi and the webserver enabled, NightDriverStrip publishes a RES
 - Retrieve and change settings
 - Reset configuration and/or the device itself
 
-A subset of the endpoints is used by the NightDriverStrip [web UI](site/README.md).
+A subset of the endpoints is used by the NightDriverStrip [web UI](../site/README.md).
 
 In the sections below:
 
@@ -305,12 +304,6 @@ Any parameters that are not provided are considered to be `false`.
 | | `effectsConfig` | A boolean value indicating if effect configuration information should be reset to defaults (`true`/1) or not (`false`/0). |
 | | `board` | A boolean value indicating if the device should be restarted (`true`/1) or not (`false`/0). |
 | Response | 200 (OK) | An empty OK response. |
-
-## Postman collection
-
-To aid in the use and testing of the endpoints discussed in this document - and particularly those not used by the NightDriverStrip web UI - a [Postman collection file](tools/NightDriverStrip.postman_collection.json) has been provided.
-
-It can be used with the Postman API Client, a free version of which can be [downloaded from the Postman website](https://www.postman.com/downloads/).
 
 ## WebSockets
 

@@ -1,7 +1,7 @@
 # NightDriverStrip Web UI
 
 Preact + Vite single-page app that the firmware serves from the device. See the top-level
-[CLAUDE.md](../CLAUDE.md) for the source map and conventions, and [REST_API.md](../REST_API.md)
+[CLAUDE.md](../CLAUDE.md) for the source map and conventions, and [docs/REST_API.md](../docs/REST_API.md)
 for the device API.
 
 ## Requirements

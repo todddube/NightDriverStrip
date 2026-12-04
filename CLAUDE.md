@@ -5,9 +5,10 @@ ESP32 firmware (PlatformIO + Arduino + FastLED) for addressable LED strips and m
 served from the device. The primary target is the author's **Mesmerizer** (64×32 HUB75) at `mesmerizer.local`
 (mDNS; the DHCP address changes, it was `192.168.4.24` on 2026-12-04).
 
-Related docs: `README.md` (setup, feature defines, fork notes), `REST_API.md` (device HTTP/WebSocket API),
-`CODEBASE_INTRO.md` (architecture tour), `CONTRIBUTING.md` (upstream style rules), `REVIEW.md` (UI review history),
-`FORK_PLAN.md` (whole-repo review and phased plan; the fork no longer tracks upstream).
+Related docs: `README.md` (fork overview, board, roadmap), `docs/FORK_PLAN.md` (whole-repo review and phased plan;
+the fork no longer tracks upstream, cut at tag `upstream-cut-2026-12`), `docs/REST_API.md` (device HTTP/WebSocket API),
+`docs/CODEBASE_INTRO.md` (architecture tour), `docs/CONTRIBUTING.md` (upstream style rules), `docs/REVIEW.md` (UI review
+history), `docs/UPSTREAM_README.md` (Dave's original README: feature defines, JSON persistence notes, etc.).
 
 ## Repository Layout
 
@@ -18,36 +19,43 @@ Related docs: `README.md` (setup, feature defines, fork notes), `REST_API.md` (d
 | `include/effects/strip/` | Strip effects |
 | `src/effects.cpp` | Effect includes + `LoadEffectFactories()` registration |
 | `site/` | Web UI (Preact + Vite). See "Web UI" below |
-| `platformio.ini` | All build environments (`mesmerizer`, `demo`, `umbrella`, ...) |
-| `tools/` | Build helpers: `bake_site.py` (builds UI into firmware), `build_timestamp.py`, `merge_image.py`, `show_envs.py` |
-| `config/` | Partition tables, timezone data, `ci_exclude.json` |
+| `platformio.ini` | `mesmerizer` (OTA) and `mesmerizer_usb` (serial). Exact-pinned platform and libs. Upstream's ~50 envs: `git show upstream-cut-2026-12:platformio.ini` |
+| `tools/` | Build helpers run by PlatformIO: `build_timestamp.py` (generates the git-ignored `include/build_timestamp.h`; runs first), `bake_site.py` (builds the UI into firmware), `merge_image.py` (`merged_image.bin` for USB recovery), `install_intelhex.py`. Also `nightdriver_client.py` (device CLI client), `gen-tz-json.py` |
+| `config/` | `partitions_custom_8M.csv` (2×3.2 MB OTA + SPIFFS), `timezones.json` |
 | `include/secrets.h` | Wi-Fi credentials. **Git-ignored**; copy from `include/secrets.example.h` |
-| `WebInstaller/` | Browser-based flasher (upstream) |
+| `docs/` | Plan, API, architecture and archived upstream docs |
+| `devices.example.ini` | Template for git-ignored `*.local.ini` (per-board upload port, OTA password, extra envs) |
+| `3DModel/`, `samples/` | Mesmerizer stand STL/gcode; Python senders for the incoming-frames socket |
 
 ## Build & Flash
+
+`make` lists the admin tasks (`build`, `ota`, `usb`, `monitor`, `ui`, `check`, `ide`, `release`, `recover`, `status`,
+`effects`); they wrap these commands:
 
 ```bash
 pio run -e mesmerizer                      # build (also builds the web UI — see below)
 pio run -e mesmerizer --target upload      # OTA upload to mesmerizer.local (espota; override in devices.local.ini)
 pio run -e mesmerizer_usb --target upload  # USB/serial upload: first flash or recovery
 pio device monitor -e mesmerizer           # serial monitor
-python3 tools/show_envs.py                 # list all environments
+pio run -e mesmerizer -t compiledb        # compile_commands.json for clangd (skips the UI build)
 ```
 
 Build is validated by `pio run`, not the IDE. The local clang IDE shows false-positive errors
 (undeclared identifiers, missing includes) because it lacks the ESP32/Arduino include paths — ignore them.
 
-If the board's IP changes, update `platformio.ini` (`upload_port`), `README.md`, and the UI dev address (`VITE_DEVICE_IP` in `site/.env.local`, or `DEFAULT_DEV_IP` in `site/src/espaddr.jsx`).
+The board is addressed as `mesmerizer.local` everywhere, so a DHCP change needs no edits. To use an IP or another board,
+override `upload_port` in a git-ignored `devices.local.ini` and `VITE_DEVICE_IP` in `site/.env.local`; don't commit IPs.
 
 ## Hardware Targets
 
 | Env | Display | Notes |
 |-----|---------|-------|
 | `mesmerizer` | HUB75 64×32 (2048 LEDs) | ESP32-D0WD-V3, 8 MB flash, 4 MB PSRAM, on-board mic. ZIP 23059, `America/New_York` |
-| `demo` | WS281x strip, height 1 | Single strip |
-| `umbrella` | Fan/strip | Circular fan layout |
+| `mesmerizer_usb` | same | Same firmware, `esptool` serial upload (auto-detected port) for first flash / recovery |
 
-Mesmerizer flags come from `[mesmerizer_config]` in `platformio.ini`: `MESMERIZER=1`, `USE_HUB75=1`,
+New boards: add a committed env if it's a new hardware type, or a `*.local.ini` env if it's another physical Mesmerizer.
+
+Mesmerizer flags come from `[env:mesmerizer]` in `platformio.ini`: `MESMERIZER=1`, `USE_HUB75=1`,
 `EFFECTS_FULLMATRIX=1`, `ENABLE_WIFI=1`, `ENABLE_AUDIO=1`, `MATRIX_WIDTH=64`, `MATRIX_HEIGHT=32`.
 
 ## Adding a New Effect
@@ -57,7 +65,7 @@ Mesmerizer flags come from `[mesmerizer_config]` in `platformio.ini`: `MESMERIZE
 3. Register it in `LoadEffectFactories()` inside the `RegisterAll()` under `#if defined(EFFECTS_FULLMATRIX)`.
 4. Build with `pio run -e mesmerizer`.
 
-**Persistence gotchas** (until name-keyed persistence lands, see `FORK_PLAN.md` Phase 2):
+**Persistence gotchas** (until name-keyed persistence lands, see `docs/FORK_PLAN.md` Phase 2):
 - The saved effect config (`effects.cfg`: order, enabled flags, per-effect settings) is only loaded if its hash of **all**
   registered effect IDs matches (`src/effects.cpp` end of `LoadEffectFactories()`, checked in `effectmanager.cpp`). **Adding
   or removing any effect, even at the end, discards it** and the device falls back to the default list. Warn before flashing.
@@ -145,7 +153,7 @@ relative URLs / `window.location.host`. The Vite dev server also exposes `POST /
 | `src/util/categories.js` | Effect-name keyword → category mapping |
 | `src/util/theme.js` | system/light/dark preference |
 
-Device API is documented in `REST_API.md`. Endpoints used by the UI: `GET /effects`, `POST /currentEffect|nextEffect|previousEffect|enableEffect|disableEffect|moveEffect`, `GET|POST /settings`, `GET /statistics/static`.
+Device API is documented in `docs/REST_API.md`. Endpoints used by the UI: `GET /effects`, `POST /currentEffect|nextEffect|previousEffect|enableEffect|disableEffect|moveEffect`, `GET|POST /settings`, `GET /statistics/static`.
 
 ### UI conventions
 
@@ -153,7 +161,7 @@ Device API is documented in `REST_API.md`. Endpoints used by the UI: `GET /effec
 - Style with CSS variables from `styles.css`; avoid inline `style={{}}` for anything reusable.
 - Persisted UI preferences go through `usePersistedPrefs` / `util/storage.js` — never call `localStorage` or `JSON.parse` on it directly.
 - Modal dialogs render through `createPortal(..., document.body)` (a card with a transform would otherwise trap `position: fixed`).
-- Don't create "`Foo 2.jsx`" duplicates — they are Finder copy artifacts and get tracked by `git add -A` (see `REVIEW.md`).
+- Don't create "`Foo 2.jsx`" duplicates — they are Finder copy artifacts and get tracked by `git add -A` (see `docs/REVIEW.md`).
 
 ## Lite web UI (device side)
 
@@ -171,8 +179,8 @@ sort (toolbar sort button) and not while grouped by category.
 ## Conventions
 
 - OTA password is opt-in: `-DOTA_PASSWORD=\"x\"` in build flags + `upload_flags = --auth=x`. Off by default.
-- C++: follow `CONTRIBUTING.md` — match the style of the file/class you're in; keep changes small; no new template cleverness.
+- C++: follow `docs/CONTRIBUTING.md` — match the style of the file/class you're in; keep changes small; no new template cleverness.
 - Don't commit `include/secrets.h` or `site/dist`.
-- Run `git diff --stat -- site/package.json site/package-lock.json` before committing: an external `npm audit fix --force` has twice downgraded `eslint` to ^4 (see REVIEW.md).
+- Run `git diff --stat -- site/package.json site/package-lock.json` before committing: an external `npm audit fix --force` has twice downgraded `eslint` to ^4 (see docs/REVIEW.md).
 - After changing firmware, build `pio run -e mesmerizer`; after changing UI, at minimum `cd site && npm run build`.
 - Swift review rule from global config does not apply (no Swift here).
