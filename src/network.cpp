@@ -611,6 +611,15 @@ bool ProcessIncomingData(std::unique_ptr<uint8_t[]> &payloadData, size_t payload
     #if !INCOMING_WIFI_ENABLED
         return false;
     #else
+        // Every command starts with a STANDARD_DATA_HEADER_SIZE header (command, channel, ...).
+        // A shorter packet would make the reads below, and the payloadLength - header
+        // subtraction, go out of bounds.
+        if (!payloadData || payloadLength < STANDARD_DATA_HEADER_SIZE)
+        {
+            debugW("Ignoring short incoming packet (%zu bytes)", payloadLength);
+            return false;
+        }
+
         uint16_t command16 = payloadData[1] << 8 | payloadData[0];
         if (command16 == WIFI_COMMAND_PEAKDATA) {
             #if ENABLE_AUDIO

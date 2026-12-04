@@ -179,13 +179,14 @@ std::shared_ptr<LEDBuffer> LEDBufferManager::PeekNewestBuffer() const
 
 std::shared_ptr<LEDBuffer> LEDBufferManager::GetNewBuffer()
 {
-    auto pResult = (*_ppBuffers)[_iNextBuffer++];
+    auto pResult = (*_ppBuffers)[_iNextBuffer];
 
-    if (IsEmpty())
-        _iLastBuffer++;
-
-    _iLastBuffer %= _cBuffers;
-    _iNextBuffer %= _cBuffers;
+    // Wrap first, then check: comparing before the modulo missed the case where _iNextBuffer
+    // reached _cBuffers while _iLastBuffer was 0, after which the full ring looked empty and
+    // every queued frame was dropped. When the ring is full, the oldest frame is overwritten.
+    _iNextBuffer = (_iNextBuffer + 1) % _cBuffers;
+    if (_iNextBuffer == _iLastBuffer)
+        _iLastBuffer = (_iLastBuffer + 1) % _cBuffers;
 
     _pLastBufferAdded = pResult;
 

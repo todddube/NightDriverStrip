@@ -131,12 +131,16 @@ namespace ArduinoJson
 
     CRGBPalette16 Converter<CRGBPalette16>::fromJson(JsonVariantConst src)
     {
-        CRGB colors[16];
-        int colorIndex = 0;
+        CRGB colors[16] = {};       // zeroed: a short array leaves the rest black, not garbage
+        size_t colorIndex = 0;
 
         JsonArrayConst componentsArray = src.as<JsonArrayConst>();
         for (JsonVariantConst value : componentsArray)
+        {
+            if (colorIndex >= std::size(colors))
+                break;              // never write past the 16 entries
             colors[colorIndex++] = value.as<CRGB>();
+        }
 
         return CRGBPalette16(colors);
     }

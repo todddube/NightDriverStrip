@@ -207,6 +207,9 @@ int CalcDelayUntilNextFrame(double frameStartTime, uint16_t localPixelsDrawn, ui
     }
 
     return g_Values.FreeDrawTime * MILLIS_PER_SECOND;
+#else
+    // Fixed frame time (this branch used to fall off the end without returning a value)
+    return MILLIS_PER_FRAME;
 #endif
 }
 
@@ -319,12 +322,15 @@ void IRAM_ATTR DrawLoopTaskEntry(void *)
 
         graphics->PostProcessFrame(localPixelsDrawn, wifiPixelsDrawn);
 
+        // Computed while still holding the effects lock: it asks the current effect for its FPS
+        const int msUntilNextFrame = CalcDelayUntilNextFrame(frameStartTime, localPixelsDrawn, wifiPixelsDrawn);
+
         effectsLock.unlock();
 
-        // Delay at least 2ms and not more than 1s until next frame is due
+        // Delay at least 5ms and not more than 1s until next frame is due
 
         constexpr auto minimumDelay = 5;
-        delay( std::max(minimumDelay, CalcDelayUntilNextFrame(frameStartTime, localPixelsDrawn, wifiPixelsDrawn) ));
+        delay(std::max(minimumDelay, msUntilNextFrame));
 
         // Once an OTA flash update has started, we don't want to hog the CPU or it goes quite slowly,
         // so we'll slow down to share the CPU a bit once the update has begun

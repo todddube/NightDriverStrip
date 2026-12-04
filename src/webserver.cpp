@@ -814,43 +814,70 @@ void CWebServer::ValidateAndSetSetting(AsyncWebServerRequest * pRequest)
 }
 
 // Reset effect config, device config and/or the board itself
+namespace
+{
+    struct ResetRequest
+    {
+        bool deviceConfig;
+        bool effectsConfig;
+    };
+
+    void RemoveRequestedConfig(const ResetRequest& request)
+    {
+        if (request.deviceConfig)
+        {
+            debugI("Removing DeviceConfig");
+            g_ptrSystem->GetDeviceConfig().RemovePersisted();
+        }
+
+        if (request.effectsConfig)
+        {
+            debugI("Removing EffectManager config");
+            RemoveEffectManagerConfig();
+        }
+    }
+
+    // Runs a requested reboot off the async_tcp task. That task sends the HTTP response, so the
+    // 3 s wait used to block the very response it was meant to let through, and the reboot was
+    // an uncaught exception (logged as a crash).
+    void ResetTaskEntry(void * pv)
+    {
+        std::unique_ptr<ResetRequest> request(static_cast<ResetRequest *>(pv));
+
+        // Flush pending writes and stop further ones, so nothing is rewritten after the
+        // requested config removal below.
+        g_ptrSystem->GetJSONWriter().FlushWrites(true);
+        delay(3000);
+
+        RemoveRequestedConfig(*request);
+
+        debugW("Resetting device at API request!");
+        delay(100);
+        ESP.restart();
+    }
+}
+
 void CWebServer::Reset(AsyncWebServerRequest * pRequest)
 {
     bool boardResetRequested = IsPostParamTrue(pRequest, "board");
-    bool deviceConfigResetRequested = IsPostParamTrue(pRequest, "deviceConfig");
-    bool effectsConfigResetRequested = IsPostParamTrue(pRequest, "effectsConfig");
+    ResetRequest request {
+        IsPostParamTrue(pRequest, "deviceConfig"),
+        IsPostParamTrue(pRequest, "effectsConfig")
+    };
 
-    // We can now let the requester know we're taking care of things without making them wait longer
     AddCORSHeaderAndSendOKResponse(pRequest);
 
-    if (boardResetRequested)
+    if (!boardResetRequested)
     {
-        // Flush any pending writes and make sure nothing is written after. We do this to make sure
-        //   that what needs saving is written, but no further writes take place after any requested
-        //   config resets have happened.
-        g_ptrSystem->GetJSONWriter().FlushWrites(true);
-
-        // Give the device a few seconds to finish the requested writes - this also gives AsyncWebServer
-        //   time to push out the response to the request before the device resets
-        delay(3000);
+        RemoveRequestedConfig(request);
+        return;
     }
 
-    if (deviceConfigResetRequested)
+    if (xTaskCreate(ResetTaskEntry, "reset", 4096, new ResetRequest(request), tskIDLE_PRIORITY + 1, nullptr) != pdPASS)
     {
-        debugI("Removing DeviceConfig");
-        g_ptrSystem->GetDeviceConfig().RemovePersisted();
-    }
-
-    if (effectsConfigResetRequested)
-    {
-        debugI("Removing EffectManager config");
-        RemoveEffectManagerConfig();
-    }
-
-    if (boardResetRequested)
-    {
-        debugW("Resetting device at API request!");
-        throw std::runtime_error("Resetting device at API request");
+        debugE("Could not start the reset task; restarting directly");
+        RemoveRequestedConfig(request);
+        ESP.restart();
     }
 }
 
