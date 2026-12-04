@@ -7,7 +7,8 @@
 [docs/REST_API.md](docs/REST_API.md) (device HTTP/WebSocket API) ·
 [docs/CODEBASE_INTRO.md](docs/CODEBASE_INTRO.md) (architecture tour) ·
 [site/README.md](site/README.md) (web UI) · [CLAUDE.md](CLAUDE.md) (source map and conventions) ·
-[docs/REVIEW.md](docs/REVIEW.md) (UI review history) · [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) (upstream style rules)
+[docs/REVIEW.md](docs/REVIEW.md) (UI review history) · [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) (upstream style rules) ·
+**[docs/OWNER_TODO.md](docs/OWNER_TODO.md) (things that need me)**
 
 ## A Note of Gratitude — Standing on the Shoulders of Dave Plummer
 

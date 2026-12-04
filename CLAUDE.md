@@ -8,7 +8,8 @@ served from the device. The primary target is the author's **Mesmerizer** (64×3
 Related docs: `README.md` (fork overview, board, roadmap), `docs/FORK_PLAN.md` (whole-repo review and phased plan;
 the fork no longer tracks upstream, cut at tag `upstream-cut-2026-12`), `docs/REST_API.md` (device HTTP/WebSocket API),
 `docs/CODEBASE_INTRO.md` (architecture tour), `docs/CONTRIBUTING.md` (upstream style rules), `docs/REVIEW.md` (UI review
-history), `docs/UPSTREAM_README.md` (Dave's original README: feature defines, JSON persistence notes, etc.).
+history), `docs/UPSTREAM_README.md` (Dave's original README: feature defines, JSON persistence notes, etc.),
+`docs/OWNER_TODO.md` (items that need the owner: GitHub settings, flashing, decisions; add to it rather than burying them in chat).
 
 ## Repository Layout
 
