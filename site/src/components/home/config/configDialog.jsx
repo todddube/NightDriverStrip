@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Modal from "../../Modal";
 import { RgbColorPicker } from "react-colorful";
 import Icon from "../../Icon";
@@ -49,7 +49,9 @@ const ConfigInput = ({ setting, updateData, updateError }) => {
 
     const desc = <span dangerouslySetInnerHTML={{ __html: setting.description }} />;
 
-    useEffect(() => { updateError(setting.name, error); }, [error]);
+    // updateError/updateData are stable (useCallback in ConfigDialog) and the setting object is
+    // fixed for this input's lifetime, so these run only when error/value change.
+    useEffect(() => { updateError(setting.name, error); }, [error, setting.name, updateError]);
     useEffect(() => {
         if (value !== setting.value) {
             if (value === '') {
@@ -60,7 +62,7 @@ const ConfigInput = ({ setting, updateData, updateError }) => {
         } else {
             updateData(setting.name, undefined);
         }
-    }, [value]);
+    }, [value, setting.name, setting.value, setting.emptyAllowed, updateData]);
 
     const numChange = (raw, min, max, floor = false) => {
         if (!raw && raw !== 0) { setValue(''); setError(true); setHelperText(`Must be ${min}–${max}`); return; }
@@ -203,45 +205,47 @@ const ConfigInput = ({ setting, updateData, updateError }) => {
 // ── Main dialog ───────────────────────────────────────────────────────────────
 const ConfigDialog = ({ heading, effectIndex, open, setOpen, saveCallback }) => {
     const settingsPath = `/settings${effectIndex !== undefined ? '/effect' : ''}`;
-    const [content,       setContent]       = useState(null);
+    // The setting specs (with current values) as data; the inputs are rendered from them.
+    // This used to keep the rendered JSX elements, closures included, in state.
+    const [specs,         setSpecs]         = useState(null);
+    const [loadError,     setLoadError]     = useState(false);
     const [saveData,      setSaveData]      = useState({});
     const [, setErrorFields]   = useState(new Set());
     const [disableSubmit, setDisableSubmit] = useState(false);
     const [saveError,     setSaveError]     = useState(null);
-    // Device settings the firmware can validate (spec.hasValidation: brightness, power limit,
-    // OpenWeather key). They go through /settings/validated so a bad value is rejected with a
-    // message, instead of being set unchecked by /settings.
-    const [validatedNames, setValidatedNames] = useState(() => new Set());
+    const updateData = useCallback((name, value) => setSaveData(d => {
+        const copy = { ...d };
+        if (value !== undefined) copy[name] = value; else delete copy[name];
+        return copy;
+    }), []);
+
+    const updateError = useCallback((name, hasErr) => {
+        setErrorFields(s => {
+            const next = new Set(s);
+            hasErr ? next.add(name) : next.delete(name);
+            setDisableSubmit(next.size > 0);
+            return next;
+        });
+    }, []);
 
     useEffect(() => {
         const query = effectIndex !== undefined ? { effectIndex } : undefined;
+        const ctrl = new AbortController();
+        const init = { signal: ctrl.signal };
 
-        const updateData = (name, value) => setSaveData(d => {
-            const copy = { ...d };
-            if (value !== undefined) copy[name] = value; else delete copy[name];
-            return copy;
-        });
+        setSpecs(null);
+        setLoadError(false);
+        Promise.all([getJson(`${settingsPath}/specs`, query, init), getJson(settingsPath, query, init)])
+            .then(([specList, current]) => setSpecs(specList.map(s => (s.name in current ? { ...s, value: current[s.name] } : s))))
+            .catch(err => { if (err.name !== 'AbortError') setLoadError(true); });
 
-        const updateError = (name, hasErr) => {
-            setErrorFields(s => {
-                const next = new Set(s);
-                hasErr ? next.add(name) : next.delete(name);
-                setDisableSubmit(next.size > 0);
-                return next;
-            });
-        };
+        return () => ctrl.abort();   // the dialog closed or switched effect before the load finished
+    }, [effectIndex, settingsPath]);
 
-        Promise.all([getJson(`${settingsPath}/specs`, query), getJson(settingsPath, query)])
-            .then(([specs, cur]) => {
-                setValidatedNames(new Set(effectIndex === undefined ? specs.filter(s => s.hasValidation).map(s => s.name) : []));
-                const inputs = specs.map(s => {
-                    if (s.name in cur) s.value = cur[s.name];
-                    return <ConfigInput key={s.name} setting={s} updateData={updateData} updateError={updateError} />;
-                });
-                setContent(inputs);
-            })
-            .catch(() => setContent(<span style={{color:'var(--error)'}}>Failed to load settings.</span>));
-    }, [effectIndex]);
+    // Device settings the firmware can validate (spec.hasValidation; currently brightness and
+    // power limit). They go through /settings/validated so a bad value is rejected with a
+    // message, instead of being set unchecked by /settings.
+    const validatedNames = new Set(effectIndex === undefined && specs ? specs.filter(s => s.hasValidation).map(s => s.name) : []);
 
     if (!open) return null;
 
@@ -283,7 +287,11 @@ const ConfigDialog = ({ heading, effectIndex, open, setOpen, saveCallback }) => 
             {isDeviceSettings &&
                 <button className="btn primary" disabled={disableSubmit} onClick={submitAndReboot}>Apply &amp; Reboot</button>}
         </>}>
-            {content ?? <span className="text-dim">Loading…</span>}
+            {loadError
+                ? <span className="text-error">Failed to load settings.</span>
+                : specs
+                    ? specs.map(s => <ConfigInput key={s.name} setting={s} updateData={updateData} updateError={updateError} />)
+                    : <span className="text-dim">Loading…</span>}
         </Modal>
     );
 };

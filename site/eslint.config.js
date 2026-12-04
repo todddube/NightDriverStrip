@@ -20,7 +20,7 @@ export default [
         },
         rules: {
             'react-hooks/rules-of-hooks': 'error',
-            'react-hooks/exhaustive-deps': 'warn',
+            'react-hooks/exhaustive-deps': 'error',   // two of the old warnings were real bugs (stale closures)
             'react/jsx-uses-vars': 'error',   // JSX usage counts as a use for no-unused-vars
             'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_|^React$' }],
         },

@@ -896,3 +896,4 @@ button.fx-section-header:hover .fx-section-title { color: var(--accent); }
 @media (hover: none) {
   .ec-gear { opacity: 0.8; width: 32px; height: 32px; top: 2px; right: 2px; }
 }
+.text-error { color: var(--error); }
