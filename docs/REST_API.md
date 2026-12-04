@@ -70,6 +70,8 @@ This endpoint can be used to set the effect that the device is currently showing
 | Method | POST | |
 | Parameters | `currentEffectIndex` | The (zero-based) integer index of the effect to activate in the device's effect list. |
 | Response | 200 (OK) | An empty OK response. |
+| | 400 (Bad Request) | The index parameter is missing or not a whole number. A JSON blob with a `message` is returned. |
+| | 404 (Not Found) | There is no effect at the given index. A JSON blob with a `message` is returned. |
 
 ### Next effect
 
@@ -103,6 +105,8 @@ With this endpoint an effect can be disabled. This means it will no longer be ac
 | Method | POST | |
 | Parameters | `effectIndex` | The (zero-based) integer index of the effect to disable in the device's effect list. |
 | Response | 200 (OK) | An empty OK response. |
+| | 400 (Bad Request) | The index parameter is missing or not a whole number. A JSON blob with a `message` is returned. |
+| | 404 (Not Found) | There is no effect at the given index. A JSON blob with a `message` is returned. |
 
 ### Enable effect
 
@@ -114,6 +118,8 @@ With this endpoint a previously disabled effect can be enabled. From that moment
 | Method | POST | |
 | Parameters | `effectIndex` | The (zero-based) integer index of the effect to enable in the device's effect list. |
 | Response | 200 (OK) | An empty OK response. |
+| | 400 (Bad Request) | The index parameter is missing or not a whole number. A JSON blob with a `message` is returned. |
+| | 404 (Not Found) | There is no effect at the given index. A JSON blob with a `message` is returned. |
 
 ### Move effect
 
@@ -126,6 +132,8 @@ With this endpoint an effect can be moved within the effect list, changing its p
 | Parameters | `effectIndex` | The (zero-based) integer index of the effect to move in the device's effect list. |
 | | `newIndex` | The (zero-based) integer index of the place in the device's effect list the effect should be moved to. |
 | Response | 200 (OK) | An empty OK response. |
+| | 400 (Bad Request) | The index parameter is missing or not a whole number. A JSON blob with a `message` is returned. |
+| | 404 (Not Found) | There is no effect at the given index. A JSON blob with a `message` is returned. | Both `effectIndex` and `newIndex` are checked.
 
 ### Copy effect
 
@@ -138,6 +146,10 @@ With this endpoint an effect in the effect list can be copied. The created copy 
 | Parameters | `effectIndex` | The (zero-based) integer index of the effect of which a copy should be made. |
 | | | Zero, one or more settings that have been returned by the [Get effect setting specifications endpoint](#get-effect-setting-specifications); also refer to the [Change effect settings endpoint](#change-effect-settings) for more information. |
 | Response | 200 (OK) | A JSON blob with the values for the copied effect's configuration settings, after applying the values in the request's POST parameters. |
+| | 400 (Bad Request) | The index parameter is missing or not a whole number. A JSON blob with a `message` is returned. |
+| | 404 (Not Found) | There is no effect at the given index. A JSON blob with a `message` is returned. |
+| | 400 (Bad Request) | The effect can't be copied (it has no JSON factory). |
+| | 500 (Internal Server Error) | The copy could not be initialized. |
 
 ### Delete effect
 
@@ -148,8 +160,9 @@ With this endpoint an effect from the effect list can be deleted. Only effects t
 | URL | `/deleteEffect` | |
 | Method | POST | |
 | Parameters | `effectIndex` | The (zero-based) integer index of the effect that should be deleted from the effect list. |
-| Response | 200 (OK) | An empty OK response if the effect was successfully deleted or the `effectIndex` was out of bounds. |
-| | 400 (Bad Request) | `effectIndex` points to an effect in the default set, that being an effect marked as `"core": true` in the output of the [Get effect list endpoint](#get-effect-list-information). |
+| Response | 200 (OK) | An empty OK response: the effect was deleted. |
+| | 400 (Bad Request) | `effectIndex` is missing or not a whole number, or points to an effect in the default set, that being an effect marked as `"core": true` in the output of the [Get effect list endpoint](#get-effect-list-information). |
+| | 404 (Not Found) | There is no effect at `effectIndex`. |
 
 ### Get effect configuration information
 
@@ -258,6 +271,8 @@ This endpoint can be used to retrieve the list of known effect-specific configur
 | Method | GET | |
 | Parameters | `effectIndex` | The (zero-based) integer index in the device's effect list of the effect to retrieve the setting specifications for. |
 | Response | 200 (OK) | A JSON array with the known effect-specific configuration settings for the effect with index `effectIndex`. The specifications include for each setting the name, description, type identifier, type name, if validation is available, and lower and upper value boundaries if applicable. |
+| | 400 (Bad Request) | The index parameter is missing or not a whole number. A JSON blob with a `message` is returned. |
+| | 404 (Not Found) | There is no effect at the given index. A JSON blob with a `message` is returned. |
 
 ### Effect settings
 
@@ -279,6 +294,8 @@ When changing settings:
 | Method | GET | |
 | Parameters | `effectIndex` | The (zero-based) integer index in the device's effect list of the effect to retrieve the settings for. |
 | Response | 200 (OK) | A JSON blob with the current values for the effect's configuration settings. |
+| | 400 (Bad Request) | The index parameter is missing or not a whole number. A JSON blob with a `message` is returned. |
+| | 404 (Not Found) | There is no effect at the given index. A JSON blob with a `message` is returned. |
 
 #### Change effect settings
 
@@ -289,6 +306,8 @@ When changing settings:
 | Parameters | `effectIndex` | The (zero-based) integer index in the device's effect list of the effect to change settings for. |
 | | | One or more settings that have been returned by the [Get effect setting specifications endpoint](#get-effect-setting-specifications). |
 | Response | 200 (OK) | A JSON blob with the current values for the effect's configuration settings, after applying the values in the request's POST parameters. |
+| | 400 (Bad Request) | The index parameter is missing or not a whole number. A JSON blob with a `message` is returned. |
+| | 404 (Not Found) | There is no effect at the given index. A JSON blob with a `message` is returned. |
 
 ### Reset configuration and/or device
 

@@ -294,12 +294,31 @@ bool CWebServer::IsPostParamTrue(AsyncWebServerRequest * pRequest, const String 
     return returnValue;
 }
 
-long CWebServer::GetEffectIndexFromParam(AsyncWebServerRequest * pRequest, bool post)
+std::optional<size_t> CWebServer::RequireEffectIndex(AsyncWebServerRequest * pRequest, const char * paramName, bool post)
 {
-    if (!pRequest->hasParam("effectIndex", post, false))
-        return -1;
+    if (!pRequest->hasParam(paramName, post, false))
+    {
+        AddCORSHeaderAndSendBadRequest(pRequest, String("Missing parameter ") + paramName);
+        return std::nullopt;
+    }
 
-    return strtol(pRequest->getParam("effectIndex", post, false)->value().c_str(), nullptr, 10);
+    const String& text = pRequest->getParam(paramName, post, false)->value();
+    char * end = nullptr;
+    unsigned long index = strtoul(text.c_str(), &end, 10);
+
+    if (text.isEmpty() || !isdigit(static_cast<unsigned char>(text[0])) || *end != '\0')
+    {
+        AddCORSHeaderAndSendBadRequest(pRequest, String(paramName) + " must be a whole number");
+        return std::nullopt;
+    }
+
+    if (index >= g_ptrSystem->GetEffectManager().EffectCount())
+    {
+        AddCORSHeaderAndSendError(pRequest, HttpNotFound, String("No effect at ") + paramName + " " + text);
+        return std::nullopt;
+    }
+
+    return index;
 }
 
 void CWebServer::SendBufferOverflowResponse(AsyncWebServerRequest * pRequest)
@@ -398,86 +417,111 @@ void CWebServer::GetStatistics(AsyncWebServerRequest * pRequest, StatisticsType 
     AddCORSHeaderAndSendResponse(pRequest, response);
 }
 
+// The effect endpoints below answer 400 for a missing or malformed index, 404 for an index with no
+// effect, and 200 only when the change was applied. They used to answer 200 in every case.
+
 void CWebServer::SetCurrentEffectIndex(AsyncWebServerRequest * pRequest)
 {
     debugV("SetCurrentEffectIndex");
-    PushPostParamIfPresent<size_t>(pRequest, "currentEffectIndex", SET_VALUE(g_ptrSystem->GetEffectManager().SetCurrentEffectIndex(value)));
+    auto& effectManager = g_ptrSystem->GetEffectManager();
+    auto effectsLock = effectManager.LockEffects();
+
+    auto index = RequireEffectIndex(pRequest, "currentEffectIndex");
+    if (!index)
+        return;
+
+    effectManager.SetCurrentEffectIndex(*index);
     AddCORSHeaderAndSendOKResponse(pRequest);
 }
 
 void CWebServer::EnableEffect(AsyncWebServerRequest * pRequest)
 {
     debugV("EnableEffect");
-    PushPostParamIfPresent<size_t>(pRequest, "effectIndex", SET_VALUE(g_ptrSystem->GetEffectManager().EnableEffect(value)));
+    auto& effectManager = g_ptrSystem->GetEffectManager();
+    auto effectsLock = effectManager.LockEffects();
+
+    auto index = RequireEffectIndex(pRequest, "effectIndex");
+    if (!index)
+        return;
+
+    effectManager.EnableEffect(*index);
     AddCORSHeaderAndSendOKResponse(pRequest);
 }
 
 void CWebServer::DisableEffect(AsyncWebServerRequest * pRequest)
 {
     debugV("DisableEffect");
-    PushPostParamIfPresent<size_t>(pRequest, "effectIndex", SET_VALUE(g_ptrSystem->GetEffectManager().DisableEffect(value)));
+    auto& effectManager = g_ptrSystem->GetEffectManager();
+    auto effectsLock = effectManager.LockEffects();
+
+    auto index = RequireEffectIndex(pRequest, "effectIndex");
+    if (!index)
+        return;
+
+    effectManager.DisableEffect(*index);
     AddCORSHeaderAndSendOKResponse(pRequest);
 }
 
 void CWebServer::MoveEffect(AsyncWebServerRequest * pRequest)
 {
     debugV("MoveEffect");
+    auto& effectManager = g_ptrSystem->GetEffectManager();
+    auto effectsLock = effectManager.LockEffects();
 
-    auto fromIndex = GetEffectIndexFromParam(pRequest, true);
-    if (fromIndex == -1)
-    {
-        AddCORSHeaderAndSendOKResponse(pRequest);
+    auto fromIndex = RequireEffectIndex(pRequest, "effectIndex");
+    if (!fromIndex)
         return;
-    }
 
-    PushPostParamIfPresent<size_t>(pRequest, "newIndex", SET_VALUE(g_ptrSystem->GetEffectManager().MoveEffect(fromIndex, value)));
+    auto toIndex = RequireEffectIndex(pRequest, "newIndex");
+    if (!toIndex)
+        return;
+
+    effectManager.MoveEffect(*fromIndex, *toIndex);
     AddCORSHeaderAndSendOKResponse(pRequest);
 }
 
 void CWebServer::CopyEffect(AsyncWebServerRequest * pRequest)
 {
     debugV("CopyEffect");
+    auto& effectManager = g_ptrSystem->GetEffectManager();
+    auto effectsLock = effectManager.LockEffects();
 
-    auto index = GetEffectIndexFromParam(pRequest, true);
-    if (index == -1)
-    {
-        AddCORSHeaderAndSendOKResponse(pRequest);
+    auto index = RequireEffectIndex(pRequest, "effectIndex");
+    if (!index)
         return;
-    }
 
-    auto effect = g_ptrSystem->GetEffectManager().CopyEffect(index);
+    auto effect = effectManager.CopyEffect(*index);
     if (!effect)
     {
-        AddCORSHeaderAndSendOKResponse(pRequest);
+        AddCORSHeaderAndSendBadRequest(pRequest, "This effect can't be copied");
         return;
     }
 
     ApplyEffectSettings(pRequest, effect);
 
-    if (g_ptrSystem->GetEffectManager().AppendEffect(effect))
+    if (effectManager.AppendEffect(effect))
         SendEffectSettingsResponse(pRequest, effect);
     else
-        AddCORSHeaderAndSendOKResponse(pRequest);
+        AddCORSHeaderAndSendError(pRequest, HttpInternalServerError, "Could not initialize the copied effect");
 }
 
 void CWebServer::DeleteEffect(AsyncWebServerRequest * pRequest)
 {
     debugV("DeleteEffect");
+    auto& effectManager = g_ptrSystem->GetEffectManager();
+    auto effectsLock = effectManager.LockEffects();
 
-    auto index = GetEffectIndexFromParam(pRequest, true);
-    if (index == -1)
-    {
-        AddCORSHeaderAndSendOKResponse(pRequest);
+    auto index = RequireEffectIndex(pRequest, "effectIndex");
+    if (!index)
         return;
-    }
 
-    if (index < g_ptrSystem->GetEffectManager().EffectCount() && g_ptrSystem->GetEffectManager().EffectsList()[index]->IsCoreEffect())
+    if (effectManager.EffectsList()[*index]->IsCoreEffect())
     {
         AddCORSHeaderAndSendBadRequest(pRequest, "Can't delete core effect");
         return;
     }
 
-    g_ptrSystem->GetEffectManager().DeleteEffect(index);
+    effectManager.DeleteEffect(*index);
     AddCORSHeaderAndSendOKResponse(pRequest);
 }
 
@@ -638,18 +682,14 @@ void CWebServer::SetSettings(AsyncWebServerRequest * pRequest)
 
 bool CWebServer::CheckAndGetSettingsEffect(AsyncWebServerRequest * pRequest, std::shared_ptr<LEDStripEffect> & effect, bool post)
 {
-    auto effectIndex = GetEffectIndexFromParam(pRequest, post);
     auto effectsLock = g_ptrSystem->GetEffectManager().LockEffects();
-    const auto& effectsList = g_ptrSystem->GetEffectManager().EffectsList();
 
-    if (effectIndex < 0 || effectIndex >= effectsList.size())
-    {
-        AddCORSHeaderAndSendOKResponse(pRequest);
-
+    // 400/404 instead of the empty 200 this used to send (which the UI then failed to parse as JSON)
+    auto effectIndex = RequireEffectIndex(pRequest, "effectIndex", post);
+    if (!effectIndex)
         return false;
-    }
 
-    effect = effectsList[effectIndex];
+    effect = g_ptrSystem->GetEffectManager().EffectsList()[*effectIndex];
 
     return true;
 }

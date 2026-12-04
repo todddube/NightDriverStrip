@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 //+--------------------------------------------------------------------------
 //
 // File:        webserver.h
@@ -157,7 +159,12 @@ class CWebServer
 
     static void AddCORSHeaderAndSendBadRequest(AsyncWebServerRequest * pRequest, const String& message)
     {
-        AddCORSHeaderAndSendResponse(pRequest, pRequest->beginResponse(HttpBadRequest, "text/json",
+        AddCORSHeaderAndSendError(pRequest, HttpBadRequest, message);
+    }
+
+    static void AddCORSHeaderAndSendError(AsyncWebServerRequest * pRequest, int code, const String& message)
+    {
+        AddCORSHeaderAndSendResponse(pRequest, pRequest->beginResponse(code, "text/json",
             "{\"message\": \"" + message + "\"}"));
     }
 
@@ -168,7 +175,10 @@ class CWebServer
     static const std::vector<std::reference_wrapper<SettingSpec>> & LoadDeviceSettingSpecs();
     static void SendSettingSpecsResponse(AsyncWebServerRequest * pRequest, const std::vector<std::reference_wrapper<SettingSpec>> & settingSpecs);
     static void SetSettingsIfPresent(AsyncWebServerRequest * pRequest);
-    static long GetEffectIndexFromParam(AsyncWebServerRequest * pRequest, bool post = false);
+    // Parses a zero-based effect index parameter and checks it against the effect list. On failure
+    // it sends 400 (missing or not a whole number) or 404 (no such effect) and returns nullopt.
+    // Call with the effects lock held, so the index stays valid until it is used.
+    static std::optional<size_t> RequireEffectIndex(AsyncWebServerRequest * pRequest, const char * paramName, bool post = true);
     static bool CheckAndGetSettingsEffect(AsyncWebServerRequest * pRequest, std::shared_ptr<LEDStripEffect> & effect, bool post = false);
     static void SendEffectSettingsResponse(AsyncWebServerRequest * pRequest, std::shared_ptr<LEDStripEffect> & effect);
     static bool ApplyEffectSettings(AsyncWebServerRequest * pRequest, std::shared_ptr<LEDStripEffect> & effect);

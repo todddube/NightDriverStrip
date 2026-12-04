@@ -6,13 +6,19 @@ import { httpPrefix } from '../espaddr';
 export const apiUrl = path => `${httpPrefix ?? ''}${path}`;
 
 export class ApiError extends Error {
-    constructor(path, status) {
-        super(`${path} failed (HTTP ${status})`);
+    constructor(path, status, detail) {
+        super(`${path} failed (HTTP ${status}${detail ? `: ${detail}` : ''})`);
         this.name   = 'ApiError';
         this.path   = path;
         this.status = status;
+        this.detail = detail;
     }
 }
+
+// The firmware answers 400/404/500 with {"message": "..."}; surface it when present.
+const errorDetail = async res => {
+    try { return (await res.json())?.message; } catch { return undefined; }
+};
 
 // Form-encode params, skipping undefined/null so optional fields are omitted.
 const toForm = params => new URLSearchParams(
@@ -20,7 +26,7 @@ const toForm = params => new URLSearchParams(
 
 async function request(path, init) {
     const res = await fetch(apiUrl(path), init);
-    if (!res.ok) throw new ApiError(path, res.status);
+    if (!res.ok) throw new ApiError(path, res.status, await errorDetail(res));
     return res;
 }
 
