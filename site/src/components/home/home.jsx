@@ -73,11 +73,14 @@ const MainApp = ({ onSwitchToLite }) => {
     const themeTitle = `${themeUi.label}${themePref === 'system' ? ` (${resolveTheme('system')})` : ''}. Click for ${THEME_UI[nextThemePref(themePref)].label.toLowerCase()}`;
 
     const addNotification = (level, type, target, notification) => {
+        // Builds a new group object: pushing onto the existing one mutated state in place
         setNotifications(prev => {
-            const group = prev.find(n => n.level === level && n.type === type && n.target === target)
-                       || { level, type, target, notifications: [] };
-            group.notifications.push({ date: new Date(), notification });
-            return [...prev.filter(n => n !== group), group];
+            const existing = prev.find(n => n.level === level && n.type === type && n.target === target);
+            const group = {
+                level, type, target,
+                notifications: [...(existing?.notifications ?? []), { date: new Date(), notification }],
+            };
+            return [...prev.filter(n => n !== existing), group];
         });
     };
 

@@ -147,7 +147,10 @@ const DevBanner = () => {
     ].filter(Boolean).join(' ');
 
     // ── Compact panel when browsing directly from the device ──────────────────
-    if (IS_DEVICE) {
+    // Keyed on the build-time constant rather than IS_DEVICE (equivalent here: production builds
+    // only get this far when served by the device), so the full Build/Upload panel below is dead
+    // code in production and is dropped from the bundle the device serves.
+    if (!import.meta.env.DEV) {
         return (
             <div className={`dev-banner dev-banner--compact ${inSync ? 'dev-banner--sync' : 'dev-banner--drift'}`}>
                 <div className="dev-banner-row">
