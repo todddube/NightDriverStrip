@@ -21,7 +21,7 @@ history), `docs/UPSTREAM_README.md` (Dave's original README: feature defines, JS
 | `src/effects.cpp` | Effect includes + `LoadEffectFactories()` registration |
 | `site/` | Web UI (Preact + Vite). See "Web UI" below |
 | `platformio.ini` | `mesmerizer` (OTA) and `mesmerizer_usb` (serial). Exact-pinned platform and libs. Upstream's ~50 envs: `git show upstream-cut-2026-12:platformio.ini` |
-| `tools/` | Build helpers run by PlatformIO: `build_timestamp.py` (generates the git-ignored `include/build_timestamp.h`; runs first), `bake_site.py` (builds the UI into firmware), `merge_image.py` (`merged_image.bin` for USB recovery), `install_intelhex.py`. Also `nightdriver_client.py` (device CLI client), `gen-tz-json.py` |
+| `tools/` | Build helpers run by PlatformIO: `build_timestamp.py` (generates the git-ignored `include/build_timestamp.h`; runs first), `bake_site.py` (builds the UI into firmware), `merge_image.py` (`merged_image.bin` for USB recovery), `install_intelhex.py`. Also `nightdriver_client.py` (device CLI client), `gen-tz-json.py`, `macro_snapshot.py` (before/after macro + disassembly snapshots to prove a dead-code removal changes nothing) |
 | `config/` | `partitions_custom_8M.csv` (2×3.2 MB OTA + SPIFFS), `timezones.json` |
 | `include/secrets.h` | Wi-Fi credentials. **Git-ignored**; copy from `include/secrets.example.h` |
 | `docs/` | Plan, API, architecture and archived upstream docs |

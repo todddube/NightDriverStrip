@@ -177,6 +177,36 @@ owner's answers ([OWNER_TODO.md](OWNER_TODO.md)). Deviations from the original p
    - Add ETag/304 handling for the embedded UI (`webserver.cpp` `ServeEmbeddedFile`).
 
 ### Phase 3: Restructure for the fork (≈2–4 days, after Phase 2)
+
+**Status 2026-12-04: web UI items done, dead-code removal started.** Every UI change was checked in a headless browser
+against the board, with device writes intercepted.
+- **UI, done:**
+  - Countdown freeze fixed (`remainingUntil` absolute time; re-fetch on WebSocket change messages).
+  - Time formatting fixed, with tests.
+  - Polling pauses in hidden tabs (`usePageVisible`).
+  - WebSocket reconnects with backoff and falls back to polling.
+  - Live preview draws once per frame into reused buffers.
+  - The dev Build/Upload panel is tree-shaken out of production (bundle 37.8 → 36.5 KB gz).
+  - Notification state no longer mutated in place.
+  - Validated settings go through `/settings/validated`.
+  - Arrays are JSON-encoded (`util/form.js`, with tests).
+  - The dev endpoints require an `X-NightDriver-Dev` header (CSRF).
+  - A shared `Modal` (dialog roles, Escape, focus) for all four dialogs; no "Apply & Reboot" in effect settings.
+  - Phone layout: the drawer overlays the page with a backdrop; the Deploy card header wraps; the card gear is
+    finger-sized on touch screens.
+  - `ConfigDialog` keeps specs as data.
+  - `npm run lint` is at 0 warnings, and `exhaustive-deps` is now an error. 11 unit tests.
+- **Dead code, done:**
+  - The display subsystem (AMOLED, OLED/TFT/LCD/M5 screens): about 4.6k lines; all five files compiled to 0 bytes.
+  - The 21 other projects' effect lists in `effects.cpp` (280 lines). Its object code is identical apart from one
+    `assert` line number.
+- **Method for further pruning:** `macro_snapshot.py` (`tools/macro_snapshot.py`; run `make ide` first) diffs every
+  translation unit's `-E -dM` macro set and its disassembly before and after an edit, so dead-branch removal can be
+  shown to change nothing.
+- **Held until the Phase 2 board test:**
+  - Firmware effect metadata and stable IDs (and with them the UI's switch from index to ID keys, U5).
+  - The board-profile header and the remaining per-board branches in `main.cpp`/`globals.h` (M5, TTGO, HEXAGON,
+    WS281x). These are small, scattered savings; not worth stacking on untested firmware.
 1. **Board profile header.**
    - Put pins, matrix size, task cores and priorities, refresh rate and feature switches in `include/board/mesmerizer.h` as `constexpr`.
    - Today these are spread across about 582 `#if` lines (117 of them in `globals.h`).
