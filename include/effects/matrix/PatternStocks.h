@@ -45,6 +45,7 @@
 #include <thread>
 #include <vector>
 #include <map>
+#include <mutex>
 #include <sstream>
 
 #include "formatsize.h"
@@ -203,6 +204,12 @@ private:
 
     std::map<String, StockData> stockData;  // map of stock symbols to quotes
 
+    // Guards stockServer, tickerSymbols, iCurrentStock, lastCount and stockData. They are used by
+    // the network reader task (fetch), the draw task (Draw) and the web task (SetSetting,
+    // serialization). The network side only takes it to read the settings and to publish each
+    // quote, never across an HTTP request; Draw() holds it for the frame.
+    std::mutex _dataMutex;
+
     using StockDataCallback = function<void(const StockData&)>;
 
     HTTPClient http;
@@ -234,7 +241,13 @@ private:
 
     void GetQuote(const String &symbol, StockDataCallback callback = nullptr)
     {
-        http.begin("http://" + stockServer + "/?ticker=" + symbol);
+        String server;
+        {
+            std::lock_guard guard(_dataMutex);
+            server = stockServer;
+        }
+
+        http.begin("http://" + server + "/?ticker=" + symbol);
 
         int httpCode = http.GET();
         if (httpCode == HTTP_CODE_OK)
@@ -318,7 +331,10 @@ private:
             GetQuote(symbol, [this, callback](const StockData& stockDataReceived)
             {
                 if (!stockDataReceived.symbol.isEmpty())    // Check if the stock data is not empty
+                {
+                    std::lock_guard guard(_dataMutex);
                     this->stockData[stockDataReceived.symbol] = stockDataReceived;
+                }
                 if (callback)
                     callback(stockDataReceived);            // Optionally, call the callback for each symbol's data
             });
@@ -328,7 +344,14 @@ private:
     void FetchQuotes()
     {
         debugI("Starting update of stocks...");
-        GetAllQuotes(tickerSymbols, [](const StockData& stockDataReceived)
+
+        String symbols;
+        {
+            std::lock_guard guard(_dataMutex);
+            symbols = tickerSymbols;
+        }
+
+        GetAllQuotes(symbols, [](const StockData& stockDataReceived)
         {
             if (!stockDataReceived.symbol.isEmpty())
                 debugI("Received stock data for %s", stockDataReceived.symbol.c_str());
@@ -393,6 +416,7 @@ public:
 
     bool SerializeToJSON(JsonObject& jsonObject) override
     {
+        std::lock_guard guard(_dataMutex);
         auto jsonDoc = CreateJsonDocument();
 
         JsonObject root = jsonDoc.to<JsonObject>();
@@ -526,6 +550,7 @@ public:
 
     void Draw() override
     {
+        std::lock_guard guard(_dataMutex);   // see _dataMutex
         g()->fillScreen(BLACK16);
         g()->fillRect(0, 0, MATRIX_WIDTH, 9, g()->to16bit(CRGB(0,0,128)));
 
@@ -572,6 +597,7 @@ public:
     // Extension override to serialize our settings on top of those from LEDStripEffect
     bool SerializeSettingsToJSON(JsonObject& jsonObject) override
     {
+        std::lock_guard guard(_dataMutex);
         auto jsonDoc = CreateJsonDocument();
 
         JsonObject root = jsonDoc.to<JsonObject>();
@@ -586,6 +612,7 @@ public:
     // Extension override to accept our settings on top of those known by LEDStripEffect
     bool SetSetting(const String& name, const String& value) override
     {
+        std::lock_guard guard(_dataMutex);
         RETURN_IF_SET(name, NAME_OF(stockServer), stockServer, value);
 
         // If we receive a new list of stock ticker symbols then forget what stock data we

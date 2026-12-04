@@ -39,6 +39,7 @@
 #if ENABLE_WIFI
 
 #include <HTTPClient.h>
+#include <mutex>
 
 #include "systemcontainer.h"
 
@@ -73,6 +74,11 @@ class PatternSubscribers : public EffectWithId<PatternSubscribers>
 
     time_t latestUpdate                     = 0;
 
+    // Guards subscribers, the channel GUID/name and the colors: written by the network reader
+    // task and the web task (SetSetting), read by Draw() and serialization. Never held across the
+    // HTTP request.
+    std::mutex _dataMutex;
+
     void SubscriberReader()
     {
         unsigned long msSinceLastCheck = millis() - msLastCheck;
@@ -93,7 +99,19 @@ class PatternSubscribers : public EffectWithId<PatternSubscribers>
             return;
         }
 
-        if (youtubeChannelGuid.isEmpty())
+        String channelGuid, channelName;
+        {
+            std::lock_guard guard(_dataMutex);
+            channelGuid = youtubeChannelGuid;
+            channelName = youtubeChannelName;
+
+            if (guidUpdated)
+                succeededBefore = false;
+
+            guidUpdated = false;
+        }
+
+        if (channelGuid.isEmpty())
         {
             debugW("No YouTube subscriber guid, so skipping check...");
             return;
@@ -101,23 +119,20 @@ class PatternSubscribers : public EffectWithId<PatternSubscribers>
 
         msLastCheck = millis();
 
-        if (guidUpdated)
-            succeededBefore = false;
-
-        guidUpdated = false;
-
         HTTPClient http;
 
-        http.begin("http://tools.tastethecode.com/api/youtube-sight/" + youtubeChannelGuid);
+        http.begin("http://tools.tastethecode.com/api/youtube-sight/" + channelGuid);
         int httpResponseCode = http.GET();
 
         if (httpResponseCode <= 0)
         {
-            debugW("Error fetching subscribers for channel %s (GUID %s)", youtubeChannelName.c_str(), youtubeChannelGuid.c_str());
+            debugW("Error fetching subscribers for channel %s (GUID %s)", channelName.c_str(), channelGuid.c_str());
             http.end();
+            return;     // used to fall through and parse the response of the closed request
         }
 
         String response = http.getString();
+        http.end();
         int commaIndex = -1;
         int startIndex;
 
@@ -127,16 +142,18 @@ class PatternSubscribers : public EffectWithId<PatternSubscribers>
             commaIndex = response.indexOf(',', startIndex);
             if (commaIndex < 0)
             {
-                debugW("Malformed response while fetching subscribers for channel %s (GUID %s)", youtubeChannelName.c_str(), youtubeChannelGuid.c_str());
+                debugW("Malformed response while fetching subscribers for channel %s (GUID %s)", channelName.c_str(), channelGuid.c_str());
                 return;
             }
         }
 
-        subscribers = response.substring(startIndex, commaIndex).toInt();
+        {
+            std::lock_guard guard(_dataMutex);
+            subscribers = response.substring(startIndex, commaIndex).toInt();
+            succeededBefore = true;
+        }
 
-        debugI("Got YouTube subscriber count for channel %s (GUID %s)", youtubeChannelName.c_str(), youtubeChannelGuid.c_str());
-
-        succeededBefore = true;
+        debugI("Got YouTube subscriber count for channel %s (GUID %s)", channelName.c_str(), channelGuid.c_str());
     }
 
   protected:
@@ -191,6 +208,7 @@ class PatternSubscribers : public EffectWithId<PatternSubscribers>
 
     bool SerializeToJSON(JsonObject& jsonObject) override
     {
+        std::lock_guard guard(_dataMutex);
         auto jsonDoc = CreateJsonDocument();
 
         JsonObject root = jsonDoc.to<JsonObject>();
@@ -221,6 +239,7 @@ class PatternSubscribers : public EffectWithId<PatternSubscribers>
 
     void Draw() override
     {
+        std::lock_guard guard(_dataMutex);   // see _dataMutex
         g()->Clear(backgroundColor);
 
         // Draw a border around the edge of the panel
@@ -267,6 +286,7 @@ class PatternSubscribers : public EffectWithId<PatternSubscribers>
     // Extension override to serialize our settings on top of those from LEDStripEffect
     bool SerializeSettingsToJSON(JsonObject& jsonObject) override
     {
+        std::lock_guard guard(_dataMutex);
         auto jsonDoc = CreateJsonDocument();
 
         JsonObject root = jsonDoc.to<JsonObject>();
@@ -283,7 +303,13 @@ class PatternSubscribers : public EffectWithId<PatternSubscribers>
     // Extension override to accept our settings on top of those known by LEDStripEffect
     bool SetSetting(const String& name, const String& value) override
     {
-        RETURN_IF_SET(name, NAME_OF(youtubeChannelGuid), youtubeChannelGuid, value);
+        std::lock_guard guard(_dataMutex);
+
+        if (SetIfSelected(name, NAME_OF(youtubeChannelGuid), youtubeChannelGuid, value))
+        {
+            guidUpdated = true;     // fetch the new channel on the next reader pass, not after the interval
+            return true;
+        }
         RETURN_IF_SET(name, NAME_OF(youtubeChannelName), youtubeChannelName, value);
         RETURN_IF_SET(name, NAME_OF(backgroundColor), backgroundColor, value);
         RETURN_IF_SET(name, NAME_OF(borderColor), borderColor, value);

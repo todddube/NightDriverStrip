@@ -36,6 +36,7 @@
 #ifndef PatternWeather_H
 #define PatternWeather_H
 
+#include <mutex>
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <array>
@@ -146,6 +147,11 @@ class PatternWeather : public EffectWithId<PatternWeather>
 
     bool   dataReady          = false;
     size_t readerIndex        = SIZE_MAX;
+
+    // Guards the fields above. They are written by the network reader task and read by Draw() on
+    // the draw task; a String reallocated mid-read could crash. The network side only takes it to
+    // publish parsed results (never across an HTTP request), Draw() holds it for the frame.
+    std::mutex _dataMutex;
     system_clock::time_point latestUpdate = system_clock::from_time_t(0);
 
     // Animation state
@@ -259,12 +265,15 @@ class PatternWeather : public EffectWithId<PatternWeather>
         deserializeJson(doc, http.getString());
         JsonObject coordinates = configLocationIsZip ? doc.as<JsonObject>() : doc[0].as<JsonObject>();
 
-        strLatitude = coordinates["lat"].as<String>();
-        strLongitude = coordinates["lon"].as<String>();
+        String latitude  = coordinates["lat"].as<String>();
+        String longitude = coordinates["lon"].as<String>();
 
         http.end();
 
-        strLocation = configLocation;
+        std::lock_guard guard(_dataMutex);
+        strLatitude    = latitude;
+        strLongitude   = longitude;
+        strLocation    = configLocation;
         strCountryCode = configCountryCode;
 
         return true;
@@ -306,7 +315,7 @@ class PatternWeather : public EffectWithId<PatternWeather>
             float dailyMaximum = 0.0;
             int slot = 0;
 
-            iconTomorrow = "";
+            String newIconTomorrow;
 
             // Look for the temperature data for tomorrow
             for (size_t i = 0; i < list.size(); ++i)
@@ -336,14 +345,18 @@ class PatternWeather : public EffectWithId<PatternWeather>
 
                     // Use the noon slot for the icon
                     if (slot == 4)
-                        iconTomorrow = entry["weather"][0]["icon"].as<String>();
+                        newIconTomorrow = entry["weather"][0]["icon"].as<String>();
                 }
             }
 
-            highTemp        = KelvinToLocal(dailyMaximum);
-            lowTemp         = KelvinToLocal(dailyMinimum);
+            {
+                std::lock_guard guard(_dataMutex);
+                highTemp     = KelvinToLocal(dailyMaximum);
+                lowTemp      = KelvinToLocal(dailyMinimum);
+                iconTomorrow = newIconTomorrow;
+            }
 
-            debugI("Got tomorrow's temps: Lo %d, Hi %d, Icon %s", (int)lowTemp, (int)highTemp, iconTomorrow.c_str());
+            debugI("Got tomorrow's temps: Lo %d, Hi %d, Icon %s", (int)KelvinToLocal(dailyMinimum), (int)KelvinToLocal(dailyMaximum), newIconTomorrow.c_str());
 
             http.end();
             return true;
@@ -374,24 +387,29 @@ class PatternWeather : public EffectWithId<PatternWeather>
         int httpResponseCode = http.GET();
         if (httpResponseCode > 0)
         {
-            iconToday = "";
             auto jsonDoc = CreateJsonDocument();
             deserializeJson(jsonDoc, http.getString());
 
-            // Once we have a non-zero temp we can start displaying things
-            if (0 < jsonDoc["main"]["temp"])
-                dataReady = true;
-
-            temperature = KelvinToLocal(jsonDoc["main"]["temp"]);
-            highToday   = KelvinToLocal(jsonDoc["main"]["temp_max"]);
-            loToday     = KelvinToLocal(jsonDoc["main"]["temp_min"]);
-
-            iconToday = jsonDoc["weather"][0]["icon"].as<String>();
-            debugI("Got today's temps: Now %d Lo %d, Hi %d, Icon %s", (int)temperature, (int)loToday, (int)highToday, iconToday.c_str());
-
+            String newIconToday = jsonDoc["weather"][0]["icon"].as<String>();
             const char * pszName = jsonDoc["name"];
-            if (pszName)
-                strLocationName = pszName;
+
+            {
+                std::lock_guard guard(_dataMutex);
+
+                // Once we have a non-zero temp we can start displaying things
+                if (0 < jsonDoc["main"]["temp"])
+                    dataReady = true;
+
+                temperature = KelvinToLocal(jsonDoc["main"]["temp"]);
+                highToday   = KelvinToLocal(jsonDoc["main"]["temp_max"]);
+                loToday     = KelvinToLocal(jsonDoc["main"]["temp_min"]);
+                iconToday   = newIconToday;
+
+                if (pszName)
+                    strLocationName = pszName;
+            }
+
+            debugI("Got today's temps: Icon %s", newIconToday.c_str());
 
             http.end();
             return true;
@@ -595,6 +613,7 @@ public:
      */
     void Draw() override
     {
+        std::lock_guard guard(_dataMutex);   // see _dataMutex
         _animFrame++;
 
         const int fontHeight = 7;
