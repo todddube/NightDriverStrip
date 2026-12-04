@@ -87,14 +87,17 @@ bool RemoveJSONFile(const String & fileName);
 
 namespace fs { class File; }
 
-// Crash-safe file replacement: writes to "<fileName>.tmp", and only when that succeeded removes
-// the old file and renames the new one into place. writeContent returns the number of bytes it
-// wrote; 0 counts as failure. If power is lost between the remove and the rename, the next
-// RecoverInterruptedWrite (called by LoadJSONFile and other readers) finishes the job.
-bool WriteFileAtomically(const String & fileName, const std::function<size_t(fs::File&)>& writeContent);
+// Crash-safe file replacement. Writes "<fileName>.tmp" and checks it is complete (writeContent
+// returns the bytes it wrote, which must equal expectedSize when that is non-zero, else be > 0,
+// with no write error). Then: rename the old file to ".bak", rename ".tmp" into place, remove
+// ".bak". Renames are single SPIFFS page updates, so at every point at least one complete copy
+// exists, and RecoverInterruptedWrite (called by readers) restores it after a power cut.
+bool WriteFileAtomically(const String & fileName, const std::function<size_t(fs::File&)>& writeContent, size_t expectedSize = 0);
 
-// If fileName is missing but its ".tmp" is present, a write was interrupted after the old file
-// was removed: rename the complete .tmp into place. Otherwise drops any stale .tmp.
+// Finishes or rolls back a WriteFileAtomically that was interrupted:
+//   file present            -> it is complete; drop any leftover .tmp/.bak
+//   file missing, .tmp      -> the new copy was complete (it is only renamed once verified)
+//   file missing, .bak only -> restore the previous copy
 void RecoverInterruptedWrite(const String & fileName);
 
 #define JSON_WRITER_DELAY 3000

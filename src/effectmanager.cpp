@@ -226,13 +226,18 @@ void EffectManager::ReportNewFrameAvailable()
     INFORM_EVENT_LISTENERS(_frameEventListeners, IFrameEventListener::OnNewFrameAvailable);
 }
 
+// Both lists are walked by the draw task (with the effects lock held), while the color data and
+// screen tasks register listeners after the draw task has started; a reallocating push_back
+// mid-walk would leave the draw task reading freed memory.
 void EffectManager::AddFrameEventListener(IFrameEventListener& listener)
 {
+    auto lock = LockEffects();
     _frameEventListeners.emplace_back(listener);
 }
 
 void EffectManager::AddEffectEventListener(IEffectEventListener& listener)
 {
+    auto lock = LockEffects();
     _effectEventListeners.emplace_back(listener);
 }
 
@@ -458,6 +463,15 @@ bool EffectManager::LoadJSONEffects(const JsonArrayConst& effectsArray)
     auto& jsonFactories = g_ptrEffectFactories->GetJSONFactories();
     const auto& defaults = g_ptrEffectFactories->GetDefaultFactories();
 
+    struct SavedEffect
+    {
+        std::shared_ptr<LEDStripEffect> effect;
+        EffectId effectNumber;
+        bool isCore;
+        std::optional<size_t> match;    // index into defaults, for core effects
+    };
+
+    std::vector<SavedEffect> saved;
     std::vector<bool> claimed(defaults.size(), false);
     std::vector<std::optional<String>> defaultNames(defaults.size());   // filled lazily, only for legacy entries
     bool changed = false;
@@ -480,6 +494,12 @@ bool EffectManager::LoadJSONEffects(const JsonArrayConst& effectsArray)
         return *defaultNames[i];
     };
 
+    auto defaultsOfType = [&](EffectId effectNumber)
+    {
+        return std::count_if(defaults.begin(), defaults.end(), [&](const auto& nf) { return nf.EffectID() == effectNumber; });
+    };
+
+    // Recreate every saved effect, in saved order
     for (auto effectObject : effectsArray)
     {
         auto effectNumber = static_cast<EffectId>(effectObject[PTY_EFFECTNR].as<int>());
@@ -499,47 +519,57 @@ bool EffectManager::LoadJSONEffects(const JsonArrayConst& effectsArray)
             continue;
         }
 
-        if (effectObject[PTY_COREEFFECT].as<int>())
+        saved.push_back({ pEffect, effectNumber, effectObject[PTY_COREEFFECT].as<int>() != 0, std::nullopt });
+    }
+
+    // Match core effects to default-list entries. Each pass only claims entries the earlier passes
+    // left, so an exact match is never taken by a looser match earlier in the saved order.
+    //  1. by factory ID ("fi")
+    for (auto& entry : saved)
+        if (entry.isCore && entry.effect->FactoryID())
+            if ((entry.match = findUnclaimed([&](size_t i) { return defaults[i].FactoryID() == entry.effect->FactoryID(); })))
+                claimed[*entry.match] = true;
+
+    //  2. entries saved before factory IDs existed: same type and same name. Names only need
+    //     comparing (which constructs the default effect) when several entries share the type,
+    //     e.g. the two Picasso3in1 variants or the animated GIFs.
+    for (auto& entry : saved)
+        if (entry.isCore && !entry.effect->FactoryID() && !entry.match && defaultsOfType(entry.effectNumber) > 1)
+            if ((entry.match = findUnclaimed([&](size_t i) { return defaults[i].EffectID() == entry.effectNumber && defaultName(i) == entry.effect->FriendlyName(); })))
+                claimed[*entry.match] = true;
+
+    //  3. remaining legacy entries (single entry of the type, or renamed by the user): by type
+    for (auto& entry : saved)
+        if (entry.isCore && !entry.effect->FactoryID() && !entry.match)
+            if ((entry.match = findUnclaimed([&](size_t i) { return defaults[i].EffectID() == entry.effectNumber; })))
+                claimed[*entry.match] = true;
+
+    for (auto& entry : saved)
+    {
+        if (entry.isCore)
         {
-            std::optional<size_t> match;
-
-            if (pEffect->FactoryID())
+            if (!entry.match)
             {
-                match = findUnclaimed([&](size_t i) { return defaults[i].FactoryID() == pEffect->FactoryID(); });
-            }
-            else
-            {
-                // Only compare names (which means constructing the default effect) when several
-                // unclaimed entries share this effect type, e.g. the two Picasso3in1 variants
-                auto sameType = std::count_if(defaults.begin(), defaults.end(), [&](const auto& nf)
-                    { return nf.EffectID() == effectNumber && !claimed[&nf - &defaults[0]]; });
-
-                if (sameType > 1)
-                    match = findUnclaimed([&](size_t i) { return defaults[i].EffectID() == effectNumber && defaultName(i) == pEffect->FriendlyName(); });
-                if (!match)
-                    match = findUnclaimed([&](size_t i) { return defaults[i].EffectID() == effectNumber; });
-                changed = true;     // persist the factory ID we're about to assign
-            }
-
-            if (!match)
-            {
-                debugI("Dropping saved effect \"%s\": it is no longer in the default list", pEffect->FriendlyName().c_str());
+                debugI("Dropping saved effect \"%s\": it is no longer in the default list", entry.effect->FriendlyName().c_str());
                 changed = true;
                 continue;
             }
 
-            claimed[*match] = true;
-            pEffect->SetFactoryID(defaults[*match].FactoryID());
-            pEffect->MarkAsCoreEffect();
+            if (!entry.effect->FactoryID())
+                changed = true;     // persist the factory ID assigned below
+
+            entry.effect->SetFactoryID(defaults[*entry.match].FactoryID());
+            entry.effect->MarkAsCoreEffect();
         }
         else
         {
-            pEffect->SetFactoryID(0);
+            entry.effect->SetFactoryID(0);
         }
 
-        _vEffects.push_back(pEffect);
+        _vEffects.push_back(entry.effect);
     }
 
+    // Default entries nobody claimed are new: append them
     for (size_t i = 0; i < defaults.size(); i++)
     {
         if (claimed[i])
@@ -622,10 +652,16 @@ void WriteCurrentEffectIndexFile()
     String content;
     {
         auto lock = effectManager.LockEffects();
-        content = String(effectManager.GetCurrentEffectIndex()) + "\n" + effectManager.GetCurrentEffectName();
+        auto index = effectManager.GetCurrentEffectIndex();
+
+        // The list entry's name, not GetCurrentEffectName(): that returns a temporary effect's name
+        // (IR color, splash) while one is showing, which would then not match the index.
+        content = String(index);
+        if (index < effectManager.EffectCount())
+            content += "\n" + effectManager.EffectsList()[index]->FriendlyName();
     }
 
-    WriteFileAtomically(CURRENT_EFFECT_CONFIG_FILE, [&](File& file) { return file.print(content); });
+    WriteFileAtomically(CURRENT_EFFECT_CONFIG_FILE, [&](File& file) { return file.print(content); }, content.length());
 }
 
 //

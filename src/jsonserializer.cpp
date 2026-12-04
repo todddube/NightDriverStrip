@@ -169,33 +169,50 @@ bool BoolFromText(const String& text)
     return text == "true" || strtol(text.c_str(), nullptr, 10);
 }
 
-static String TempFileName(const String & fileName)
-{
-    return fileName + ".tmp";
-}
+static String TempFileName(const String & fileName)   { return fileName + ".tmp"; }
+static String BackupFileName(const String & fileName) { return fileName + ".bak"; }
 
 void RecoverInterruptedWrite(const String & fileName)
 {
-    const String tempName = TempFileName(fileName);
-
-    if (!SPIFFS.exists(tempName))
-        return;
+    const String tempName   = TempFileName(fileName);
+    const String backupName = BackupFileName(fileName);
 
     if (SPIFFS.exists(fileName))
     {
-        // The old file is still there, so the .tmp is an unfinished write: keep the old one
-        SPIFFS.remove(tempName);
+        // The real file is only ever created by a rename of a verified .tmp, so it is complete.
+        // Anything else is left over from an interrupted write.
+        if (SPIFFS.exists(tempName))
+            SPIFFS.remove(tempName);
+        if (SPIFFS.exists(backupName))
+            SPIFFS.remove(backupName);
         return;
     }
 
-    debugW("Recovering %s from an interrupted write", fileName.c_str());
-    if (!SPIFFS.rename(tempName, fileName))
-        debugE("Could not rename %s to %s", tempName.c_str(), fileName.c_str());
+    if (SPIFFS.exists(tempName))
+    {
+        debugW("Recovering %s from its new copy after an interrupted write", fileName.c_str());
+        if (SPIFFS.rename(tempName, fileName))
+            SPIFFS.remove(backupName);
+        else
+            debugE("Could not rename %s to %s", tempName.c_str(), fileName.c_str());
+        return;
+    }
+
+    if (SPIFFS.exists(backupName))
+    {
+        debugW("Restoring %s from its backup after an interrupted write", fileName.c_str());
+        if (!SPIFFS.rename(backupName, fileName))
+            debugE("Could not rename %s to %s", backupName.c_str(), fileName.c_str());
+    }
 }
 
-bool WriteFileAtomically(const String & fileName, const std::function<size_t(fs::File&)>& writeContent)
+bool WriteFileAtomically(const String & fileName, const std::function<size_t(fs::File&)>& writeContent, size_t expectedSize)
 {
-    const String tempName = TempFileName(fileName);
+    const String tempName   = TempFileName(fileName);
+    const String backupName = BackupFileName(fileName);
+
+    // Settle any earlier interrupted write first, so the steps below start from a clean state
+    RecoverInterruptedWrite(fileName);
 
     SPIFFS.remove(tempName);
     File file = SPIFFS.open(tempName, FILE_WRITE);
@@ -208,27 +225,37 @@ bool WriteFileAtomically(const String & fileName, const std::function<size_t(fs:
 
     size_t bytesWritten = writeContent(file);
     file.flush();
+    bool writeError = file.getWriteError() != 0;
     file.close();
 
     debugI("Number of bytes written to file %s: %zu", fileName.c_str(), bytesWritten);
 
-    if (bytesWritten == 0)
+    // A short write (e.g. SPIFFS full) must not replace a good file
+    if (writeError || bytesWritten == 0 || (expectedSize && bytesWritten != expectedSize))
     {
-        debugE("Unable to write to file %s!", fileName.c_str());
+        debugE("Unable to write %s (wrote %zu of %zu bytes)%s", fileName.c_str(), bytesWritten, expectedSize, writeError ? ", write error" : "");
         SPIFFS.remove(tempName);
         return false;
     }
 
-    // SPIFFS can't rename onto an existing name, so remove first. A power cut between these two
-    // calls leaves only the complete .tmp, which RecoverInterruptedWrite puts back in place.
-    SPIFFS.remove(fileName);
-
-    if (!SPIFFS.rename(tempName, fileName))
+    // SPIFFS can't rename onto an existing name, and remove() frees pages one at a time (a power
+    // cut can leave a truncated file). Moving the old copy aside with a rename keeps a complete
+    // copy on flash at every step.
+    if (SPIFFS.exists(fileName) && !SPIFFS.rename(fileName, backupName))
     {
-        debugE("Could not rename %s to %s", tempName.c_str(), fileName.c_str());
+        debugE("Could not move %s aside; keeping it", fileName.c_str());
+        SPIFFS.remove(tempName);
         return false;
     }
 
+    if (!SPIFFS.rename(tempName, fileName))
+    {
+        debugE("Could not rename %s to %s; restoring the previous copy", tempName.c_str(), fileName.c_str());
+        SPIFFS.rename(backupName, fileName);
+        return false;
+    }
+
+    SPIFFS.remove(backupName);
     return true;
 }
 
@@ -281,12 +308,13 @@ bool SaveToJSONFile(const String & fileName, IJSONSerializable& object)
 
     // Written to a temporary file and renamed into place, so a power cut mid-write can't leave
     // a truncated or missing config (it used to remove the old file first, then write).
-    return WriteFileAtomically(fileName, [&](File& file) { return serializeJson(jsonDoc, file); });
+    return WriteFileAtomically(fileName, [&](File& file) { return serializeJson(jsonDoc, file); }, measureJson(jsonDoc));
 }
 
 bool RemoveJSONFile(const String & fileName)
 {
     SPIFFS.remove(TempFileName(fileName));
+    SPIFFS.remove(BackupFileName(fileName));
     return SPIFFS.remove(fileName);
 }
 

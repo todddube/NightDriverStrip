@@ -87,6 +87,7 @@ namespace nd_network
         std::atomic_ulong     lastReadMs;
         std::atomic_bool      flag = false;
         std::atomic_bool      canceled = false;
+        std::mutex            runMutex;     // held while reader() runs; see CancelReader
 
         ReaderEntry(std::function<void()> r, unsigned long interval)
             : reader(std::move(r)), lastReadMs(0), readInterval(interval) {}
@@ -384,30 +385,56 @@ namespace nd_network
     size_t NetworkReader::RegisterReader(const std::function<void()> &reader, unsigned long interval, bool flag)
     {
         auto entry = std::make_shared<ReaderEntry>(reader, interval);
-        readers.push_back(entry);
         if (interval) entry->lastReadMs.store(millis());
-        if (flag) FlagReader(readers.size() - 1);
-        return readers.size() - 1;
+
+        size_t index;
+        {
+            std::lock_guard guard(readersMutex);
+            readers.push_back(entry);
+            index = readers.size() - 1;
+        }
+
+        if (flag) FlagReader(index);
+        return index;
+    }
+
+    std::vector<std::shared_ptr<NetworkReader::ReaderEntry>> NetworkReader::SnapshotReaders()
+    {
+        std::lock_guard guard(readersMutex);
+        return readers;
     }
 
     void NetworkReader::FlagReader(size_t index)
     {
-        if (index < readers.size())
+        std::shared_ptr<ReaderEntry> entry;
         {
-            readers[index]->flag.store(true);
-            g_ptrSystem->GetTaskManager().NotifyNetworkThread();
+            std::lock_guard guard(readersMutex);
+            if (index >= readers.size())
+                return;
+            entry = readers[index];
         }
+
+        entry->flag.store(true);
+        g_ptrSystem->GetTaskManager().NotifyNetworkThread();
     }
 
     void NetworkReader::CancelReader(size_t index)
     {
-        if (index < readers.size())
+        std::shared_ptr<ReaderEntry> entry;
         {
-            auto &entry = *readers[index];
-            entry.canceled.store(true);
-            entry.readInterval.store(0);
-            entry.reader = nullptr;
+            std::lock_guard guard(readersMutex);
+            if (index >= readers.size())
+                return;
+            entry = readers[index];
         }
+
+        entry->canceled.store(true);
+        entry->readInterval.store(0);
+
+        // Wait for a read in progress (it may be mid-HTTP request, using the effect that is being
+        // destroyed) before dropping the callback. Used to clear it without waiting.
+        std::lock_guard runGuard(entry->runMutex);
+        entry->reader = nullptr;
     }
 
     // NetworkHandlingLoopEntry
@@ -457,7 +484,7 @@ namespace nd_network
             unsigned long now = millis();
             unsigned long nextEventMs = 1000;
 
-            for (auto &entryPtr : networkReader.readers)
+            for (auto &entryPtr : networkReader.SnapshotReaders())
             {
                 auto &entry = *entryPtr;
                 if (entry.canceled.load()) continue;
@@ -475,7 +502,9 @@ namespace nd_network
 
                 if (entry.flag.exchange(false))
                 {
-                    entry.reader();
+                    std::lock_guard runGuard(entry.runMutex);
+                    if (!entry.canceled.load() && entry.reader)
+                        entry.reader();
                     entry.lastReadMs.store(millis());
                 }
             }

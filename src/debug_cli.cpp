@@ -364,7 +364,9 @@ static std::optional<size_t> ResolveEffect(std::string_view arg)
         }
         else
         {
-            cli_printf("Error: Effect index %zu out of range (0-%u)\n", val, effectManager.EffectCount() - 1);
+            const auto count = effectManager.EffectCount();
+            effectsLock.unlock();   // don't hold the draw loop hostage to a slow CLI client
+            cli_printf("Error: Effect index %zu out of range (0-%u)\n", val, count - 1);
             return std::nullopt;
         }
     }
@@ -384,6 +386,8 @@ static std::optional<size_t> ResolveEffect(std::string_view arg)
             candidates.push_back(name.c_str());
         }
     }
+
+    effectsLock.unlock();   // the rest only prints; don't hold the draw loop hostage to a slow CLI client
 
     if (matches == 1)
     {

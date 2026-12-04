@@ -28,6 +28,7 @@
 //
 //---------------------------------------------------------------------------
 
+#include <mutex>
 #include "globals.h"
 #include "esp_mac.h"
 #include "types.h"
@@ -121,7 +122,13 @@ namespace nd_network
         struct ReaderEntry;
 
     private:
+        // Guards the vector itself: readers are registered from other tasks (e.g. async_tcp when an
+        // effect is copied) while the network task walks the list. Each entry has its own run
+        // mutex, held while its reader runs, so CancelReader can wait for a read in progress.
         std::vector<std::shared_ptr<ReaderEntry>> readers;
+        std::mutex readersMutex;
+
+        std::vector<std::shared_ptr<ReaderEntry>> SnapshotReaders();
 
     public:
         // Add a reader to the collection. Returns the index of the added reader, for use with FlagReader().
@@ -132,7 +139,9 @@ namespace nd_network
         // Flag a reader for invocation and wake up the task that calls them
         void FlagReader(size_t index);
 
-        // Cancel a reader. After this, it will no longer be invoked.
+        // Cancel a reader. After this, it will no longer be invoked. If the reader is running right
+        // now, this waits for it to finish, so the caller (typically an effect's destructor) can
+        // free whatever the reader uses once this returns.
         void CancelReader(size_t index);
     };
 #endif
