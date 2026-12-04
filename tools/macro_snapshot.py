@@ -33,8 +33,8 @@ for entry in cc:
             obj = args[i + 1]
             skip = True
             continue
-        if a == "-c":
-            continue
+        if a in ("-c", "-MMD", "-MD"):
+            continue    # -MMD would drop a .d dependency file into the working directory
         cleaned.append(a)
     name = rel.replace("/", "_")
     res = subprocess.run(cleaned + ["-E", "-dM"], cwd=entry["directory"], capture_output=True, text=True)
