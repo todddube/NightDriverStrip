@@ -13,7 +13,7 @@ for the device API.
 ```bash
 cd site
 npm ci
-cp .env.example .env.local     # optional: set VITE_DEVICE_IP to your board (default 192.168.4.36)
+cp .env.example .env.local     # optional: set VITE_DEVICE_IP to your board (default mesmerizer.local)
 npm start                      # http://localhost:9000, talks to the board directly
 ```
 

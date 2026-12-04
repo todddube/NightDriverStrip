@@ -11,9 +11,9 @@ Dave Plummer is a former Microsoft engineer (he wrote Task Manager, among other 
 
 **Thank you, Dave.** Seriously.
 
-## My Board — Mesmerizer @ `192.168.4.36`
+## My Board — Mesmerizer @ `mesmerizer.local`
 
-My device is a **Mesmerizer** on my home network at **<http://192.168.4.36>** (hostname `Mesmerizer`). Both the firmware build and the web UI dev server target this address.
+My device is a **Mesmerizer** on my home network at **<http://mesmerizer.local>** (mDNS hostname `Mesmerizer`; its DHCP address changes, it was `192.168.4.24` on 2026-12-04). Both the OTA upload and the web UI dev server use the mDNS name.
 
 ### Hardware (as reported by the device, inspected 2026-10-11)
 
@@ -42,13 +42,14 @@ My device is a **Mesmerizer** on my home network at **<http://192.168.4.36>** (h
 | Task | Command / location |
 |------|--------------------|
 | Build | `pio run -e mesmerizer` |
-| Flash firmware over Wi-Fi (OTA) | `pio run -e mesmerizer --target upload`. `[env:mesmerizer]` in `platformio.ini` sets `upload_protocol = espota` and `upload_port = 192.168.4.36` |
+| Flash firmware over Wi-Fi (OTA) | `pio run -e mesmerizer --target upload`. `[env:mesmerizer]` in `platformio.ini` sets `upload_protocol = espota` and `upload_port = mesmerizer.local`. Override per device in a git-ignored `devices.local.ini` (see `devices.example.ini`) |
+| Flash over USB (first flash / recovery) | `pio run -e mesmerizer_usb --target upload` |
 | Update web UI | The UI is embedded in the firmware: every `pio run` rebuilds it (`tools/bake_site.py`), so just run the OTA upload above. No filesystem upload needed |
-| UI dev server against the live board | `cd site && npm start`, then open http://localhost:9000. The UI calls the IP in `VITE_DEVICE_IP` (default `192.168.4.36`) directly |
-| Live stats | `curl http://192.168.4.36/statistics` |
-| Settings / effect list | `curl http://192.168.4.36/settings`, `curl http://192.168.4.36/effects` (see [REST_API.md](REST_API.md)) |
+| UI dev server against the live board | `cd site && npm start`, then open http://localhost:9000. The UI calls the address in `VITE_DEVICE_IP` (default `mesmerizer.local`) directly |
+| Live stats | `curl http://mesmerizer.local/statistics` |
+| Settings / effect list | `curl http://mesmerizer.local/settings`, `curl http://mesmerizer.local/effects` (see [REST_API.md](REST_API.md)) |
 
-> If the board's IP changes (for example after a DHCP lease change), update it in `platformio.ini` (`upload_port`), this README, and the UI dev address (`VITE_DEVICE_IP` in `site/.env.local`; see `site/.env.example`). A DHCP reservation on the router avoids this.
+> Everything uses the mDNS name `mesmerizer.local`, so a DHCP address change needs no edits. If mDNS isn't available, put the IP in `devices.local.ini` (`upload_port`) and `site/.env.local` (`VITE_DEVICE_IP`). A DHCP reservation on the router also works.
 
 ## My Additions to This Fork
 

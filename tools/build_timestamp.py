@@ -3,6 +3,10 @@
 # build_timestamp.py — regenerates include/build_timestamp.h with the current
 # wall-clock time before each build.  Only webserver.cpp includes this header,
 # so the incremental build only recompiles that one file, keeping builds fast.
+#
+# The header is git-ignored (generated). It must run BEFORE tools/bake_site.py:
+# site/vite.config.mjs reads it and bakes the value into the UI as the firmware
+# build it ships with.
 
 Import("env")
 import datetime

@@ -2,7 +2,8 @@
 
 Personal fork of [Dave Plummer's NightDriverStrip](https://github.com/PlummersSoftwareLLC/NightDriverStrip):
 ESP32 firmware (PlatformIO + Arduino + FastLED) for addressable LED strips and matrices, plus a Preact web UI
-served from the device. The primary target is the author's **Mesmerizer** (64×32 HUB75) at `192.168.4.36`.
+served from the device. The primary target is the author's **Mesmerizer** (64×32 HUB75) at `mesmerizer.local`
+(mDNS; the DHCP address changes, it was `192.168.4.24` on 2026-12-04).
 
 Related docs: `README.md` (setup, feature defines, fork notes), `REST_API.md` (device HTTP/WebSocket API),
 `CODEBASE_INTRO.md` (architecture tour), `CONTRIBUTING.md` (upstream style rules), `REVIEW.md` (UI review history),
@@ -27,7 +28,8 @@ Related docs: `README.md` (setup, feature defines, fork notes), `REST_API.md` (d
 
 ```bash
 pio run -e mesmerizer                      # build (also builds the web UI — see below)
-pio run -e mesmerizer --target upload      # OTA upload to 192.168.4.36 (espota, set in platformio.ini)
+pio run -e mesmerizer --target upload      # OTA upload to mesmerizer.local (espota; override in devices.local.ini)
+pio run -e mesmerizer_usb --target upload  # USB/serial upload: first flash or recovery
 pio device monitor -e mesmerizer           # serial monitor
 python3 tools/show_envs.py                 # list all environments
 ```
@@ -118,7 +120,7 @@ npm run lint       # ESLint; errors fail CI
 which runs `npm install` + `npm run build` and `platformio.ini` embeds `site/dist/index.html.gz` into the image.
 There is **no separate filesystem upload** — a firmware upload (`--target upload`) ships the new UI. `site/dist/` is git-ignored.
 
-In dev mode `espaddr.jsx` points API/WebSocket calls at `VITE_DEVICE_IP` (set in git-ignored `site/.env.local`, see `site/.env.example`; defaults to `192.168.4.36`); in production they use
+In dev mode `espaddr.jsx` points API/WebSocket calls at `VITE_DEVICE_IP` (set in git-ignored `site/.env.local`, see `site/.env.example`; defaults to `mesmerizer.local`); in production they use
 relative URLs / `window.location.host`. The Vite dev server also exposes `POST /__dev/build` and `/__dev/upload`
 (spawns `npm run build` / `pio ... upload`) for `DevBanner.jsx`. These exist only under the `vite` dev server, which is pinned to `localhost`.
 

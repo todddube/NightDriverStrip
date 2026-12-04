@@ -13,7 +13,9 @@ const GIT_DIRTY   = __GIT_DIRTY__;
 // Runtime origin detection — evaluated once at module load
 const { hostname } = window.location;
 const IS_LOCALHOST = hostname === 'localhost' || hostname === '127.0.0.1';
-const IS_DEVICE    = /^192\.168\.\d+\.\d+$/.test(hostname) && !IS_LOCALHOST;
+// A production bundle not opened from localhost is being served by the device (any IP or
+// mDNS name; this used to match only 192.168.x.x).
+const IS_DEVICE    = !import.meta.env.DEV && !IS_LOCALHOST;
 // The full panel needs the Vite dev server's /__dev/* endpoints, so on localhost it only
 // shows under `npm start` (not `npm run local`). The compact panel is just a version check.
 const SHOW_BANNER  = IS_DEVICE || (IS_LOCALHOST && import.meta.env.DEV);

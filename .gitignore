@@ -1,38 +1,40 @@
-.cache# User test files
+# Build output and caches
+.pio
+build/**
+.cache/
+compile_commands.json
+tools/__pycache__
+src/uzlib/src/*.o
+
+# Generated before every build by tools/build_timestamp.py
+include/build_timestamp.h
+
+# Private / per-machine configuration
+include/secrets.h
+*.local.ini
+custom_*.ini
+**/custom_*.h
+site/.env.local
+.claude/settings.local.json
+
+# Web UI build output and dependencies
+site/node_modules
+site/dist
+site/dist-preview
+site/yarn-error.log
+
+# Editors and OS junk
 .DS_Store
 .history
 .idea/**
-.pio
-.vscode/**
 **/.idea/**
 **/*.iml
 **/*.swn
 **/*.swo
 **/*.swp
-**/custom_*.h
-# Recursive IDE and swap junk
-build/**
-custom_*.ini
-include/secrets.h
-lib/*
+.vscode/**
 NightDriverStrip.code-workspace
-site/dist
-site/favicon.ico
-site/index.html
-site/local/**
-site/main.jsx
-site/node_modules
-site/yarn-error.log
-src/-defines-.cpp
-src/uzlib/src/*.o
-tools/__pycache__
-WebInstaller/assets/**
-WebInstaller/firmware/**
-WebInstaller/index.html
-WebInstaller/manifests/**
-WebInstaller/web_projects.json
-x.cc
-xtest.cpp
+lib/*
 
 # Finder duplicate artifacts ("Foo 2.jsx"); extension-scoped so "Release 2.0.md" is not caught
 * [0-9].jsx
@@ -41,5 +43,3 @@ xtest.cpp
 * [0-9].h
 * [0-9].json
 * [0-9].piobkp
-site/.env.local
-site/dist-preview
