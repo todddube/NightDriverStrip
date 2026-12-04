@@ -13,15 +13,23 @@ _Last updated 2026-12-04._
     fork, enable them.
   - Then check *Settings → Actions → General*: "Allow all actions" is already set.
   - Verify with any non-docs push. The run should appear without a manual trigger.
-  - Status 2026-12-04: GitHub records the pushes (activity API) but creates no runs. The workflow was disabled and
-    re-enabled through the API in case that clears the fork gate; the next code push will show whether it worked.
+  - Status 2026-12-04: GitHub records the pushes (activity API) but creates no runs. Disabling and re-enabling the
+    workflow through the API did **not** help (later code pushes still started nothing), so this needs the web UI.
   - Also on 2026-12-04: the only failed run (the Node 22 test glob) is fixed. Dependabot PR #3 (vite 8.0.16) was
     closed as superseded (main has 8.3.5). Dependabot alerts: 0. Issues are disabled on this repo.
-- [ ] **Flash and check the board:** `make ota`. This is the first upload through `mesmerizer.local` (the board's IP
-      moved from .36 to .24). Then check:
+- [ ] **Flash and check the board** (Phase 0–2 firmware; nothing has run on hardware yet). First run
+      `make effects > /tmp/effects-before.txt` (the current order and enabled state), then `make ota`. This is the first
+      upload through `mesmerizer.local` (the board's IP moved from .36 to .24). Then check:
   - Effect changes **fade over about 2 s**. Before, the panel went black for about 4 s.
+  - **Effect list kept:** `make effects | diff /tmp/effects-before.txt -` shows no differences. The first boot migrates
+    `effects.cfg` to the new merged format. Reorders, disabled effects and settings must survive. The board should
+    also resume on the same effect after a reboot.
   - The web UI loads at <http://mesmerizer.local>, and the Deploy card says *firmware up to date*.
+  - Next/Previous, enable/disable, drag-reorder and the settings dialog still work. These now go through the new lock.
+  - Weather, Stocks and Subs still draw, and changing their settings doesn't hang the panel.
+  - **Reboot Device** from the menu restarts cleanly (it now runs on its own task).
   - `make status` reports the new `BUILD_INFO`.
+  - If anything is wrong, run `make monitor` and save the output; `make usb` + `make recover` are the fallback.
 - [ ] **Save a known-good image** once the board looks right: `make release`. This copies the images to
       `releases/<tag>/` (git-ignored), and `make recover IMAGE=...` can restore them over USB.
 - [ ] **Delete the old build cache:** `rm -rf .pio/build_cache` (8.8 GB). The cache now lives in

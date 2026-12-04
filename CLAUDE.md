@@ -63,16 +63,23 @@ Mesmerizer flags come from `[env:mesmerizer]` in `platformio.ini`: `MESMERIZER=1
 
 1. Create `include/effects/matrix/PatternSMYourEffect.h` (matrix) or `include/effects/strip/YourEffect.h` (strip). Header-only — no `.cpp`.
 2. `#include` it in `src/effects.cpp` inside the `#if USE_MATRIX` block, alphabetical.
-3. Register it in `LoadEffectFactories()` inside the `RegisterAll()` under `#if defined(EFFECTS_FULLMATRIX)`.
+3. Register it in `LoadEffectFactories()` inside the `RegisterAll()` under `#if defined(EFFECTS_FULLMATRIX)` (anywhere;
+   it is appended to the device's saved list on the next boot).
 4. Build with `pio run -e mesmerizer`.
 
-**Persistence gotchas** (until name-keyed persistence lands, see `docs/FORK_PLAN.md` Phase 2):
-- The saved effect config (`effects.cfg`: order, enabled flags, per-effect settings) is only loaded if its hash of **all**
-  registered effect IDs matches (`src/effects.cpp` end of `LoadEffectFactories()`, checked in `effectmanager.cpp`). **Adding
-  or removing any effect, even at the end, discards it** and the device falls back to the default list. Warn before flashing.
-- The current effect is stored by **index**. Still append new effects at the **end** of a `RegisterAll()` block, so a
-  changed set at least resumes near the right effect.
+**Persistence** (since Dec 2026, `EffectManager::LoadJSONEffects`): the saved `effects.cfg` (order, enabled flags,
+per-effect settings, user copies) is **merged** with the `RegisterAll()` list on boot, by factory ID (`"fi"`: effect type
+plus constructor arguments). New entries are appended to the device's list, removed ones dropped, and the saved order is
+kept, so adding effects anywhere in `RegisterAll()` no longer wipes settings. Changing an entry's constructor arguments
+makes it a new entry (its saved settings reset). `current.cfg` stores the index and the effect name. Config files are
+written atomically (`WriteFileAtomically`: `.tmp` + rename). Upstream's version discarded the whole file whenever
+the effect set changed.
 A `customeffects.h`, if present, overrides the standard set (checked first).
+
+**Threading:** `EffectManager` has a recursive mutex. The draw loop holds it for each frame, and every mutator takes it.
+Code outside the draw task that walks `EffectsList()` or keeps an effect reference must hold
+`effectManager.LockEffects()`. Effects with data written by the network reader (Weather, Stocks, Subscribers) guard
+it with their own `_dataMutex`, taken after the effects lock, never across an HTTP request.
 
 ```cpp
 #pragma once

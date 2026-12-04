@@ -113,6 +113,39 @@ The real problems sit in four places:
    - Once cut loose, trim the upstream README text.
 
 ### Phase 2: Firmware hardening (≈2–3 days)
+
+**Status 2026-12-04: items 1–5 coded, built and pushed; not yet run on the board.** Items 6–7 wait for the board and the
+owner's answers ([OWNER_TODO.md](OWNER_TODO.md)). Deviations from the original plan:
+- **#1:** a recursive mutex in `EffectManager` instead of a command queue (`7c0d31dd`).
+  - With a queue, HTTP calls would return before the change applied, and the UI's follow-up `/effects` fetch would race it.
+  - The draw loop holds the lock per frame (not during the inter-frame delay), so other tasks wait at most one frame.
+  - Deadlock review: listeners run under the lock, but AsyncTCP 3.x queues events without blocking,
+    `JSONWriter::FlagWriter` is lock-free, and nothing takes `g_buffer_mutex` before the effects lock.
+- **#2:** keyed by **factory ID** (type + constructor args, already computed by `effectfactories.h`), not by name, because
+  names are user-editable (`a81dfae4`).
+  - Saved as `"fi"`. Legacy entries are matched by type, and by name when two entries share a type (Picasso3in1).
+  - `current.cfg` stores the index and the name. Writes are atomic (`.tmp` + rename) with recovery on read.
+  - Stayed on SPIFFS (LittleFS would mean a partition/data migration; not worth it yet).
+  - Also fixed: `DeviceConfig`'s save was inside `assert()`, so a failed save rebooted the device.
+- **#3:** `RequireEffectIndex()`: 400 for a missing or malformed index, 404 when there's no such effect. Copy failures
+  return 400/500. The UI now shows the device's error message (`178992b9`).
+- **#4:** per-effect `_dataMutex`. Subscribers also stops parsing after a failed GET, and refetches when its GUID
+  changes (`e8dea698`).
+- **#5:** ring buffer wrap, short packets, palette bounds, `/reset` on its own task with `ESP.restart()`, the
+  `CalcDelayUntilNextFrame` return (`05ded0be`).
+  - **Not done:** the mDNS AAAA stall. Enabling IPv6 is the likely fix, but it needs a board test that the HTTP server
+    accepts IPv6. The tooling already works around it.
+  - **Not done:** flash wear from `current.cfg` on every rotation. It's a small file, SPIFFS wear-levels it, and changing
+    it would change what "remember current effect" means.
+  - **Not done:** the upstream render-hiccup-on-autosave fix. Serialization now holds the effects lock briefly; measure
+    first.
+- **Independent review** (a separate reviewer read the diff without the author's reasoning):
+  - No P0s and no lock-order problems. All the merge scenarios checked out.
+  - Fixed 2 P1s: listener registration racing the draw task, and the network reader using a deleted effect mid-fetch.
+  - Fixed 4 P2s: short writes, `.bak` crash safety, two-pass legacy matching, and the temp-effect name in
+    `current.cfg`. The CLI also no longer prints while holding the lock.
+  - Left for measurement: save-time serialization under the effects lock.
+
 1. **Single-threaded effect control (P0 M).**
    - Web, IR and CLI handlers post commands (`next`, `setCurrent(key)`, `move`, `enable`, …) to a FreeRTOS queue.
    - The draw task drains the queue between frames.

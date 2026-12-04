@@ -123,7 +123,7 @@ The full review and phased plan live in **[docs/FORK_PLAN.md](docs/FORK_PLAN.md)
 |-------|-------|--------|
 | 0 · Safety | Pin deps; fix the reboot-on-bad-input crash, the effect fader, the live-preview socket leak and the interval-clear bug; confirmations on destructive resets; move the repo out of iCloud | Done (Dec 2026); repo move pending |
 | 1 · Cut & slim | Upstream cherry-picks + tag, slim `platformio.ini` (`mesmerizer`, `mesmerizer_usb`), generated `build_timestamp.h`, lean CI, `Makefile` + clangd, docs in `docs/`, web installer and unused tooling removed | Done (Dec 2026) |
-| 2 · Firmware hardening | Effect commands through one queue on the draw task, name-keyed atomic persistence, honest HTTP status codes, thread-safe network effects | Next |
+| 2 · Firmware hardening | Effect-list lock, merged + atomic persistence, 400/404 from the API, thread-safe network effects, ring buffer / reset / packet fixes | Code done (Dec 2026); **needs a board test**. Server trimming and perf pass wait on the board |
 | 3 · Restructure | Board-profile header, dead-code removal, firmware-supplied effect metadata and settings schema, UI restructure and tests | Planned |
 
-> **Known issue until Phase 2:** saved effect settings (`effects.cfg`) are discarded whenever the *set* of registered effects changes, even when an effect is appended at the end. Flashing a build with added or removed effects resets effect order, enabled flags and per-effect settings.
+> **Effect settings survive firmware changes (Phase 2):** the saved effect list is merged with the built-in one on boot. New effects are appended, removed ones are dropped, and your order, enabled flags and settings are kept. Before this, adding any effect reset all of them. The first boot of this firmware migrates the existing `effects.cfg` (see [docs/OWNER_TODO.md](docs/OWNER_TODO.md) for what to check).
