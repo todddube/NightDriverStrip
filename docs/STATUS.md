@@ -15,16 +15,15 @@ Background: [FORK_PLAN.md](FORK_PLAN.md) (full review + phases), [OWNER_TODO.md]
 | 1 · Cut & slim | Done. Cut from upstream at tag `upstream-cut-2026-12`; `platformio.ini` has only `mesmerizer` + `mesmerizer_usb`; Makefile; clangd; lean CI; docs in `docs/` |
 | 2 · Firmware hardening | **Coded + reviewed, NOT run on hardware**: effect-list lock, merged + atomic persistence (`"fi"` factory IDs), 400/404 API, network-effect mutexes, NetworkReader lifetime, ring buffer / packets / palette / reset fixes |
 | 3 · Restructure | Web UI items done and browser-verified. Display subsystem and other projects' effect lists removed. Firmware metadata/IDs and the board profile are **held until the Phase 2 board test** |
-| Backup | 2026-12-04 backup taken (git tag `backup/pre-2026-12-04` → `629091d3`, bundle, settings JSON, rebuilt firmware). **Missing: the raw USB flash dump** |
+| Backup | **Complete** for 2026-12-04: git tag `backup/pre-2026-12-04` → `629091d3`, bundle, settings JSON, rebuilt firmware, and a **verified bit-exact 8 MB USB flash dump** (see BACKUP.md) |
 
 **The board** (`mesmerizer.local`, currently 192.168.4.24) still runs the **pre-session firmware** (built Nov 01 2026
 11:07:32, from `629091d3`). Nothing from today has been flashed.
 
 ## Next steps, in order
 
-1. **USB flash dump.** Connect the Mesmerizer over USB, then run `make flash-dump` (add `PORT=/dev/cu.…` if it picks the
-   wrong port; `/dev/cu.usbmodemSN234567892` is a USB-C hub, not the board). This completes the backup with a bit-exact
-   copy of the firmware, NVS and SPIFFS. Record it in BACKUP.md's 2026-12-04 table.
+1. ~~USB flash dump~~ **done** 2026-12-04 15:36 (`backups/2026-12-04/flash/`). For the next one: the board is on the
+   FTDI's second port (`/dev/cu.usbserial-…01`) and needs `BAUD=230400`.
 2. **Settings snapshot right before flashing:** `make backup-device`.
 3. **Flash today's firmware:** `make ota` (OTA via `mesmerizer.local`).
 4. **Board test** (checklist in OWNER_TODO.md):

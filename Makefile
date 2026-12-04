@@ -85,6 +85,7 @@ recover: ## Erase flash and write a full merged image over USB (wipes settings!)
 BACKUP_DIR ?= backups/$(shell date +%Y-%m-%d)
 FLASH_SIZE ?= 0x800000
 PORT_ARG    = $(if $(PORT),--port $(PORT),)
+BAUD       ?= 921600     # lower (460800/230400) if a dump fails with "Corrupt data"
 
 backup-device: ## Export device + effect settings over the API to $(BACKUP_DIR)/device/
 	mkdir -p $(BACKUP_DIR)/device
@@ -96,13 +97,13 @@ restore-device: ## Dry-run a settings restore: FILE=... (add APPLY=1 to write)
 
 flash-dump: ## USB: read the WHOLE 8 MB flash (firmware, Wi-Fi/NVS, SPIFFS) to $(BACKUP_DIR)/flash/ [PORT=...]
 	mkdir -p $(BACKUP_DIR)/flash
-	$(ESPTOOL) --chip esp32 $(PORT_ARG) --baud 921600 read_flash 0 $(FLASH_SIZE) $(BACKUP_DIR)/flash/mesmerizer-flash-$(shell date +%Y%m%d-%H%M%S).bin
+	$(ESPTOOL) --chip esp32 $(PORT_ARG) --baud $(BAUD) read_flash 0 $(FLASH_SIZE) $(BACKUP_DIR)/flash/mesmerizer-flash-$(shell date +%Y%m%d-%H%M%S).bin
 	cd $(BACKUP_DIR)/flash && shasum -a 256 *.bin > SHA256SUMS
 
 flash-restore: ## USB: write a full flash dump back, exactly as it was: IMAGE=... [PORT=...]
 	@test -f "$(IMAGE)" || { echo "Usage: make flash-restore IMAGE=backups/.../flash/mesmerizer-flash-*.bin"; exit 1; }
 	@read -p "Overwrite the ENTIRE flash with $(IMAGE)? [y/N] " a && [ "$$a" = y ]
-	$(ESPTOOL) --chip esp32 $(PORT_ARG) --baud 921600 write_flash 0x0 $(IMAGE)
+	$(ESPTOOL) --chip esp32 $(PORT_ARG) --baud $(BAUD) write_flash 0x0 $(IMAGE)
 
 esptool-version: ## Check the esptool that `make recover` would use
 	$(ESPTOOL) version
