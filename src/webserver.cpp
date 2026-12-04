@@ -37,6 +37,8 @@
 
 #include <AsyncJson.h>
 #include <FS.h>
+#include <cerrno>
+#include <climits>
 #include <utility>
 
 #include "deviceconfig.h"
@@ -83,14 +85,26 @@ bool CWebServer::PushPostParamIfPresent<size_t>(const AsyncWebServerRequest * pR
     });
 }
 
-// Push param that represents an int
+// Push param that represents an int. A value that isn't a whole number in int range is ignored:
+// std::stoi used to throw here, which is uncaught on the async_tcp task and rebooted the device.
 template<>
 bool CWebServer::PushPostParamIfPresent<int>(const AsyncWebServerRequest * pRequest, const String &paramName, ValueSetter<int> setter)
 {
-    return PushPostParamIfPresent<int>(pRequest, paramName, std::move(setter), [](const AsyncWebParameter * param) constexpr
+    if (!pRequest->hasParam(paramName, true, false))
+        return false;
+
+    const char * text = pRequest->getParam(paramName, true, false)->value().c_str();
+    char * end = nullptr;
+    errno = 0;
+    long value = strtol(text, &end, 10);
+
+    if (end == text || *end != '\0' || errno == ERANGE || value < INT_MIN || value > INT_MAX)
     {
-        return std::stoi(param->value().c_str());
-    });
+        debugW("Ignoring invalid integer for %s: \"%s\"", paramName.c_str(), text);
+        return false;
+    }
+
+    return setter(static_cast<int>(value));
 }
 
 // Push param that represents a color

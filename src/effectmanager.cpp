@@ -1019,13 +1019,15 @@ void EffectManager::ApplyFadeLogic()
     int r = GetTimeRemainingForCurrentEffect();
     int e = GetTimeUsedByCurrentEffect();
 
+    // Multiply before dividing: 255 * (e / msFadeTime) was integer division, so the fader sat at 0
+    // (panel black) for the whole first and last 2 s of each effect instead of ramping.
     if (e < msFadeTime)
     {
-        g_Values.Fader = 255 * (e / msFadeTime); // Fade in
+        g_Values.Fader = std::max(e, 0) * 255 / msFadeTime; // Fade in
     }
     else if (r < msFadeTime)
     {
-        g_Values.Fader = 255 * (r / msFadeTime); // Fade out
+        g_Values.Fader = std::max(r, 0) * 255 / msFadeTime; // Fade out
     }
     else
     {

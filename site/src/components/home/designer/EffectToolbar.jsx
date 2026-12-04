@@ -12,8 +12,19 @@ const IntervalEditor = ({ saveInterval }) => {
 
     useEffect(() => { setPendingInt(Math.floor(activeInterval / 1000)); }, [activeInterval]);
 
-    // Leave the editor open if the device rejected the change, so it can be retried.
-    const save = async () => { if (await saveInterval(pendingInt)) setEditing(false); };
+    // An empty field cancels: it used to be sent as 0, which the device treats as "never
+    // rotate". Typing 0 explicitly still holds the current effect. An unchanged value closes
+    // without a request (each save writes the device's flash). If the device rejects the
+    // change, the editor stays open so it can be retried.
+    const save = async () => {
+        const current = pinnedEffect ? 0 : Math.floor(activeInterval / 1000);
+        if (pendingInt === '' || Number(pendingInt) === current) {
+            setPendingInt(current);
+            setEditing(false);
+            return;
+        }
+        if (await saveInterval(Number(pendingInt))) setEditing(false);
+    };
 
     return (
         <div className="hdr-val">
@@ -25,7 +36,8 @@ const IntervalEditor = ({ saveInterval }) => {
                         type="number"
                         aria-label="Effect interval in seconds"
                         value={pendingInt}
-                        min={1}
+                        min={0}
+                        title="Seconds per effect; 0 holds the current effect"
                         onChange={e => setPendingInt(e.target.value.replace(/\D/g, ''))}
                         onBlur={save}
                         onKeyDown={e => e.key === 'Enter' && save()}

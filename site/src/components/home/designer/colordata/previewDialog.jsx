@@ -1,29 +1,38 @@
-import { useState, useEffect, useContext, useRef } from "react";
+import { useState, useEffect, useContext } from "react";
 import { wsPrefix } from "../../../../espaddr";
 import { StatsContext } from "../../../../context/statsContext";
 import Canvas from "../canvas";
 
 const PreviewDialog = ({ open, onClose }) => {
     const { matrixWidth, matrixHeight } = useContext(StatsContext);
-    const ws = useRef(null);
     const [frame, setFrame] = useState([]);
-    const [reconnect, setReconnect] = useState(true);
 
+    // One socket per mounted dialog. Cleanup always closes it, including while it is still
+    // connecting: closing only OPEN sockets used to leave a connecting one to open after the
+    // dialog was gone and stream frames until reload. Reconnects wait 2 s instead of looping.
     useEffect(() => {
-        ws.current = new WebSocket(`${wsPrefix}/frames`);
-        ws.current.binaryType = "arraybuffer";
-        ws.current.onclose = () => { if (open) setReconnect(r => !r); };
-        const sock = ws.current;
-        return () => { if (sock.readyState === WebSocket.OPEN) sock.close(); };
-    }, [reconnect]);
+        let disposed = false;
+        let sock = null;
+        let retry = null;
 
-    useEffect(() => {
-        if (!ws.current) return;
-        ws.current.onmessage = event => {
-            if (!open) return;
-            try { setFrame(new Uint8Array(event.data)); } catch { /* ignore a malformed frame */ }
+        const connect = () => {
+            sock = new WebSocket(`${wsPrefix}/frames`);
+            sock.binaryType = "arraybuffer";
+            sock.onmessage = event => {
+                try { setFrame(new Uint8Array(event.data)); } catch { /* ignore a malformed frame */ }
+            };
+            sock.onclose = () => { if (!disposed) retry = setTimeout(connect, 2000); };
         };
-    }, [open, reconnect]);
+
+        connect();
+        return () => {
+            disposed = true;
+            clearTimeout(retry);
+            sock.onmessage = null;
+            sock.onclose = null;
+            sock.close();
+        };
+    }, []);
 
     const draw = ctx => {
         if (frame.length > 0 && matrixWidth && matrixHeight) {

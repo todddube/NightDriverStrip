@@ -192,12 +192,12 @@ const MainApp = ({ onSwitchToLite }) => {
                             setDevCtrl(null);
                         }}>Reboot Device</button>
                         <button className="btn" onClick={() => {
-                            resetDevice({board:1, deviceConfig:1});
                             setDevCtrl(null);
+                            if (window.confirm('Erase device settings (hostname, location, time zone, API key, brightness, ...) and reboot?')) resetDevice({board:1, deviceConfig:1});
                         }}>Reset Device Config</button>
                         <button className="btn" onClick={() => {
-                            resetDevice({board:1, effectsConfig:1});
                             setDevCtrl(null);
+                            if (window.confirm('Erase effect order, enabled state and per-effect settings, and reboot?')) resetDevice({board:1, effectsConfig:1});
                         }}>Reset Effect Settings</button>
                     </div>
                 </>
