@@ -43,6 +43,9 @@ const devApiPlugin = () => ({
         const addCmd = (route, cwd, file, args) => {
             server.middlewares.use(route, (req, res) => {
                 if (req.method !== 'POST') { res.statusCode = 405; res.end(); return; }
+                // A custom header forces a CORS preflight, so another site open in the browser
+                // can't trigger a build/upload with a plain cross-origin POST (CSRF).
+                if (req.headers['x-nightdriver-dev'] !== '1') { res.statusCode = 403; res.end('Missing X-NightDriver-Dev header'); return; }
                 res.setHeader('Content-Type', 'text/plain; charset=utf-8');
                 res.setHeader('Cache-Control', 'no-cache');
                 const proc = spawn(file, args, { cwd, shell: true });

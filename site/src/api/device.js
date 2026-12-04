@@ -2,6 +2,7 @@
 // Every call goes through request(), which turns HTTP error statuses into
 // exceptions — plain fetch() only rejects on network failure.
 import { httpPrefix } from '../espaddr';
+import { toForm } from '../util/form';
 
 export const apiUrl = path => `${httpPrefix ?? ''}${path}`;
 
@@ -19,10 +20,6 @@ export class ApiError extends Error {
 const errorDetail = async res => {
     try { return (await res.json())?.message; } catch { return undefined; }
 };
-
-// Form-encode params, skipping undefined/null so optional fields are omitted.
-const toForm = params => new URLSearchParams(
-    Object.entries(params).filter(([, v]) => v !== undefined && v !== null));
 
 async function request(path, init) {
     const res = await fetch(apiUrl(path), init);

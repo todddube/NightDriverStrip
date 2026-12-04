@@ -110,7 +110,7 @@ const DevBanner = () => {
         setOutput('');
         setShowOutput(true);
         try {
-            const res = await fetch(endpoint, { method: 'POST' });
+            const res = await fetch(endpoint, { method: 'POST', headers: { 'X-NightDriver-Dev': '1' } });
             if (!res.ok) throw new Error(`Server returned ${res.status} — is the Vite dev server running?`);
             const reader = res.body.getReader();
             const dec    = new TextDecoder();

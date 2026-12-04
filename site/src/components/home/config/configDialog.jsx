@@ -215,6 +215,10 @@ const ConfigDialog = ({ heading, effectIndex, open, setOpen, saveCallback }) => 
     const [, setErrorFields]   = useState(new Set());
     const [disableSubmit, setDisableSubmit] = useState(false);
     const [saveError,     setSaveError]     = useState(null);
+    // Device settings the firmware can validate (spec.hasValidation: brightness, power limit,
+    // OpenWeather key). They go through /settings/validated so a bad value is rejected with a
+    // message, instead of being set unchecked by /settings.
+    const [validatedNames, setValidatedNames] = useState(() => new Set());
 
     useEffect(() => {
         const query = effectIndex !== undefined ? { effectIndex } : undefined;
@@ -236,6 +240,7 @@ const ConfigDialog = ({ heading, effectIndex, open, setOpen, saveCallback }) => 
 
         Promise.all([getJson(`${settingsPath}/specs`, query), getJson(settingsPath, query)])
             .then(([specs, cur]) => {
+                setValidatedNames(new Set(effectIndex === undefined ? specs.filter(s => s.hasValidation).map(s => s.name) : []));
                 const inputs = specs.map(s => {
                     if (s.name in cur) s.value = cur[s.name];
                     return <ConfigInput key={s.name} setting={s} updateData={updateData} updateError={updateError} />;
@@ -252,7 +257,15 @@ const ConfigDialog = ({ heading, effectIndex, open, setOpen, saveCallback }) => 
     const submit = async () => {
         setSaveError(null);
         try {
-            await post(settingsPath, { effectIndex, ...saveData });
+            // /settings/validated takes exactly one setting per request
+            const plain = { ...saveData };
+            for (const name of Object.keys(saveData)) {
+                if (!validatedNames.has(name)) continue;
+                await post('/settings/validated', { [name]: saveData[name] });
+                delete plain[name];
+            }
+            if (Object.keys(plain).length > 0 || effectIndex !== undefined)
+                await post(settingsPath, { effectIndex, ...plain });
         } catch (err) {
             setSaveError(`Could not save: ${err.message}`);
             return false;
