@@ -13,7 +13,7 @@ Background: [PLAN.md](PLAN.md) (full review + phases), [OWNER_TODO.md](OWNER_TOD
 - **Management simplified:** `make doctor` checks everything in one pass. The VS Code PlatformIO extension was
   uninstalled; PlatformIO is now only the Homebrew `pio` command line tool behind `make`.
 - **Independent project:** the `upstream` remote was removed, and the docs no longer call this a fork. Renamed:
-  `docs/FORK_PLAN.md` → `docs/PLAN.md`, `docs/UPSTREAM_README.md` → `docs/ORIGINAL_README.md`. On GitHub the repository
+  `docs/FORK_PLAN.md` → `docs/PLAN.md`, `docs/UPSTREAM_README.md` → `docs/archive/ORIGINAL_README.md`. On GitHub the repository
   left the fork network on 2026-12-05 (`fork: false`).
 - **Releases:** GitHub builds them now. `make publish` → <https://github.com/todddube/NightDriverStrip/releases>. The
   first is `v2026.12.05` (`a12c7521`); `make fetch-release` downloaded it and its checksums verified. `make ota-release`

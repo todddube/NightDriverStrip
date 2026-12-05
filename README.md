@@ -3,7 +3,7 @@
 > **My own project for my Mesmerizer**, built on [Dave Plummer's NightDriverStrip](https://github.com/PlummersSoftwareLLC/NightDriverStrip)
 > (GPL-3.0, see [COPYING.txt](COPYING.txt)). It is maintained independently: since December 2026 it no longer follows the
 > original project and nothing here is meant to go back to it. Dave's original README is kept in
-> [docs/ORIGINAL_README.md](docs/ORIGINAL_README.md).
+> [docs/archive/ORIGINAL_README.md](docs/archive/ORIGINAL_README.md).
 
 **Start here:** `make doctor` checks tools, the board, git, backups and CI in one go; `make` lists every task.
 
@@ -11,7 +11,7 @@
 [docs/REST_API.md](docs/REST_API.md) (device HTTP/WebSocket API) ·
 [docs/CODEBASE_INTRO.md](docs/CODEBASE_INTRO.md) (architecture tour) ·
 [site/README.md](site/README.md) (web UI) · [CLAUDE.md](CLAUDE.md) (source map and conventions) ·
-[docs/REVIEW.md](docs/REVIEW.md) (UI review history) · [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) (the original project's C++ style rules) ·
+[docs/archive/REVIEW.md](docs/archive/REVIEW.md) (UI review history) · [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) (the original project's C++ style rules) ·
 **[docs/OWNER_TODO.md](docs/OWNER_TODO.md) (things that need me)** · [docs/BACKUP.md](docs/BACKUP.md) (backup & restore)
 
 ## A Note of Gratitude — Standing on the Shoulders of Dave Plummer
@@ -67,7 +67,7 @@ Everyday tasks are in the `Makefile`; run `make` to list them. They wrap the `pi
 | Bricked board | `make recover IMAGE=releases/<tag>/merged_image.bin` (USB, erases all flash) |
 | IDE support | `make ide` writes `compile_commands.json` for clangd |
 
-The web UI is embedded in the firmware: every build rebuilds it (`tools/bake_site.py`), so a firmware upload ships the new UI. No filesystem upload is needed.
+The web UI is embedded in the firmware: every build rebuilds it (`tools/build/bake_site.py`), so a firmware upload ships the new UI. No filesystem upload is needed.
 
 > Everything uses the mDNS name `mesmerizer.local`, so a DHCP address change needs no edits. If mDNS isn't available, put the IP in `devices.local.ini` (`upload_port`) and `site/.env.local` (`VITE_DEVICE_IP`). A DHCP reservation on the router also works.
 
@@ -106,7 +106,7 @@ Effects live in `include/effects/matrix/` and follow the `PatternSM` naming conv
 
 ### UI Overhaul
 
-The web UI (`site/`, Preact + Vite) has been redesigned: effect categories and search, grid/list/category views, drag-to-reorder, enabled/disabled sections, system/light/dark theme, firmware version display, and a dev banner (on localhost) that can build and upload from the browser. See `CLAUDE.md` for the source map, `docs/REVIEW.md` for the UI review history and `docs/PLAN.md` for the current plan.
+The web UI (`site/`, Preact + Vite) has been redesigned: effect categories and search, grid/list/category views, drag-to-reorder, enabled/disabled sections, system/light/dark theme, firmware version display, and a dev banner (on localhost) that can build and upload from the browser. See `CLAUDE.md` for the source map, `docs/archive/REVIEW.md` for the UI review history and `docs/PLAN.md` for the current plan.
 
 ### Weather Integration
 
@@ -124,7 +124,7 @@ As of **December 2026** this is an **independent project**. It is being reshaped
 | Dependencies | Platform and libraries are **pinned exactly** in `platformio.ini` (FastLED 3.10.4+ breaks the build) |
 | Tooling | `make` on top of the PlatformIO command line tool (Homebrew), with clangd for IDE support. The VS Code PlatformIO extension is not used (uninstalled) |
 
-The full review and phased plan live in **[docs/PLAN.md](docs/PLAN.md)**, which covers the firmware, web UI, build/CI, the split from the original project and the admin workflow, with findings referenced by `file:line`. Earlier web-UI review passes are tracked in [docs/REVIEW.md](docs/REVIEW.md).
+The full review and phased plan live in **[docs/PLAN.md](docs/PLAN.md)**, which covers the firmware, web UI, build/CI, the split from the original project and the admin workflow, with findings referenced by `file:line`. Earlier web-UI review passes are tracked in [docs/archive/REVIEW.md](docs/archive/REVIEW.md).
 
 | Phase | Scope | Status |
 |-------|-------|--------|

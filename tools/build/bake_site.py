@@ -37,7 +37,7 @@ Import("env")
 import os
 import subprocess
 
-# Runs after tools/build_timestamp.py (see extra_scripts in platformio.ini), so the
+# Runs after tools/build/build_timestamp.py (see extra_scripts in platformio.ini), so the
 # BUILD_TIMESTAMP that Vite bakes into the UI matches the firmware it ships in.
 
 site_dir = os.path.join(env.subst("$PROJECT_DIR"), "site")

@@ -30,7 +30,7 @@ npm start                      # http://localhost:9000, talks to the board direc
 ## Shipping to the device
 
 Nothing to do separately: every `pio run` for an environment that serves the UI runs
-`tools/bake_site.py`, which builds this app and embeds `dist/index.html.gz` in the firmware.
+`tools/build/bake_site.py`, which builds this app and embeds `dist/index.html.gz` in the firmware.
 Upload the firmware (`pio run -e mesmerizer --target upload`) and the new UI goes with it.
 
 ![](../assets/dark.PNG)

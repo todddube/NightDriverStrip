@@ -11,8 +11,8 @@ served from the device. The primary target is the author's **Mesmerizer** (64×3
 (mDNS; the DHCP address changes, it was `192.168.4.24` on 2026-12-04).
 
 Related docs: `README.md` (overview, board, roadmap), `docs/PLAN.md` (whole-repo review and phased plan), `docs/REST_API.md` (device HTTP/WebSocket API),
-`docs/CODEBASE_INTRO.md` (architecture tour), `docs/CONTRIBUTING.md` (original C++ style rules), `docs/REVIEW.md` (UI review
-history), `docs/ORIGINAL_README.md` (Dave's original README: feature defines, JSON persistence notes, etc.),
+`docs/CODEBASE_INTRO.md` (architecture tour), `docs/CONTRIBUTING.md` (original C++ style rules), `docs/archive/REVIEW.md` (UI review
+history), `docs/archive/ORIGINAL_README.md` (Dave's original README: feature defines, JSON persistence notes, etc.),
 `docs/BACKUP.md` (backup layers and restore; take `make backup-device`, and `make flash-dump` when on USB, before
 flashing), `docs/OWNER_TODO.md` (items that need the owner: GitHub settings, flashing, decisions; add to it rather than burying them in chat).
 
@@ -26,12 +26,12 @@ flashing), `docs/OWNER_TODO.md` (items that need the owner: GitHub settings, fla
 | `src/effects.cpp` | Effect includes + `LoadEffectFactories()` registration |
 | `site/` | Web UI (Preact + Vite). See "Web UI" below |
 | `platformio.ini` | `mesmerizer` (OTA) and `mesmerizer_usb` (serial). Exact-pinned platform and libs. The original's ~50 envs: `git show upstream-cut-2026-12:platformio.ini` |
-| `tools/` | Build helpers run by PlatformIO: `build_timestamp.py` (generates the git-ignored `include/build_timestamp.h`; runs first), `bake_site.py` (builds the UI into firmware), `merge_image.py` (`merged_image.bin` for USB recovery), `install_intelhex.py`. Also `nightdriver_client.py` (device CLI client), `gen-tz-json.py`, `macro_snapshot.py` (before/after macro + disassembly snapshots to prove a dead-code removal changes nothing) |
+| `tools/` | `tools/build/` holds the scripts PlatformIO runs during a build: `build_timestamp.py` (generates the git-ignored `include/build_timestamp.h`; runs first), `bake_site.py` (builds the UI into firmware), `merge_image.py` (`merged_image.bin` for USB recovery), `install_intelhex.py`. Top-level tools are run by hand or by `make`: `doctor.py`, `device_backup.py`, `bench.py`, `nightdriver_client.py` (device CLI client), `gen-tz-json.py`, `macro_snapshot.py` (before/after macro + disassembly snapshots to prove a dead-code removal changes nothing) |
 | `config/` | `partitions_custom_8M.csv` (2×3.2 MB OTA + SPIFFS), `timezones.json` |
 | `include/secrets.h` | Wi-Fi credentials. **Git-ignored**; copy from `include/secrets.example.h` |
 | `docs/` | Status/hand-off, plan, backup, API, architecture, and the archived original README |
 | `devices.example.ini` | Template for git-ignored `*.local.ini` (per-board upload port, OTA password, extra envs) |
-| `3DModel/`, `samples/` | Mesmerizer stand STL/gcode; Python senders for the incoming-frames socket |
+| `extras/` | `mesmerizer-stand/` (3D-printable stand: STL + gcode), `frame-senders/` (Python scripts that stream frames/audio from a PC to the incoming-frames socket) |
 
 ## Build & Flash
 
@@ -142,7 +142,7 @@ npm test           # node --test (util tests, e.g. category matching)
 npm run lint       # ESLint; errors fail CI
 ```
 
-**How the UI reaches the device:** it is **embedded in the firmware**. Every `pio run` executes `tools/bake_site.py`,
+**How the UI reaches the device:** it is **embedded in the firmware**. Every `pio run` executes `tools/build/bake_site.py`,
 which runs `npm install` + `npm run build` and `platformio.ini` embeds `site/dist/index.html.gz` into the image.
 There is **no separate filesystem upload** — a firmware upload (`--target upload`) ships the new UI. `site/dist/` is git-ignored.
 
@@ -179,7 +179,7 @@ Device API is documented in `docs/REST_API.md`. Endpoints used by the UI: `GET /
 - Style with CSS variables from `styles.css`; avoid inline `style={{}}` for anything reusable.
 - Persisted UI preferences go through `usePersistedPrefs` / `util/storage.js` — never call `localStorage` or `JSON.parse` on it directly.
 - Modal dialogs render through `createPortal(..., document.body)` (a card with a transform would otherwise trap `position: fixed`).
-- Don't create "`Foo 2.jsx`" duplicates — they are Finder copy artifacts and get tracked by `git add -A` (see `docs/REVIEW.md`).
+- Don't create "`Foo 2.jsx`" duplicates — they are Finder copy artifacts and get tracked by `git add -A` (see `docs/archive/REVIEW.md`).
 
 ## Lite web UI (device side)
 
@@ -199,6 +199,6 @@ sort (toolbar sort button) and not while grouped by category.
 - OTA password is opt-in: `-DOTA_PASSWORD=\"x\"` in build flags + `upload_flags = --auth=x`. Off by default.
 - C++: follow `docs/CONTRIBUTING.md` — match the style of the file/class you're in; keep changes small; no new template cleverness.
 - Don't commit `include/secrets.h` or `site/dist`.
-- Run `git diff --stat -- site/package.json site/package-lock.json` before committing: an external `npm audit fix --force` has twice downgraded `eslint` to ^4 (see docs/REVIEW.md).
+- Run `git diff --stat -- site/package.json site/package-lock.json` before committing: an external `npm audit fix --force` has twice downgraded `eslint` to ^4 (see docs/archive/REVIEW.md).
 - After changing firmware, build `pio run -e mesmerizer`; after changing UI, at minimum `cd site && npm run build`.
 - Swift review rule from global config does not apply (no Swift here).

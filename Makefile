@@ -65,7 +65,7 @@ test: ## UI unit tests
 deps-check: ## Fail if site/package*.json changed without a commit (eslint downgrade guard)
 	@git diff --quiet -- site/package.json site/package-lock.json || \
 	  { git diff --stat -- site/package.json site/package-lock.json; \
-	    echo "site/package*.json changed: check for an accidental 'npm audit fix --force' (docs/REVIEW.md)"; exit 1; }
+	    echo "site/package*.json changed: check for an accidental 'npm audit fix --force' (docs/archive/REVIEW.md)"; exit 1; }
 
 check: deps-check lint test build ## Pre-commit gate: deps guard, lint, tests, firmware build
 

@@ -36,7 +36,7 @@ you use?
 | Subsystem | What it does | Default if unanswered |
 |-----------|--------------|-----------------------|
 | IR remote (`ENABLE_REMOTE`, pin 39) | Change effects and colors with the IR remote | Keep |
-| Incoming frames socket (`INCOMING_WIFI_ENABLED`, port 49152) | Shows frames streamed from a PC (`samples/videoserver`, `audioserver`) | Keep (until you say otherwise) |
+| Incoming frames socket (`INCOMING_WIFI_ENABLED`, port 49152) | Shows frames streamed from a PC (`extras/frame-senders/videoserver`, `audioserver`) | Keep (until you say otherwise) |
 | ColorData server (port 12000) | Streams the current frame to a PC viewer | Keep |
 | Telnet debug console (port 23) | Unauthenticated `cat`/`reboot`/`clearsettings` on the LAN | Keep, flagged as a risk |
 | Improv serial | Wi-Fi setup over USB serial from a browser | Keep |

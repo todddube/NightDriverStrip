@@ -1,7 +1,7 @@
 > **Archived upstream README.** This is Dave Plummer's original NightDriverStrip README as of the fork's cut
 > from upstream (tag `upstream-cut-2026-12`), kept for reference. Some sections (the Web Installer, the many
 > build environments, `buddybuild.sh`, `build_all.py`, `show_envs.py`) describe tooling this fork has removed;
-> see the [fork README](../README.md) for how this fork is built and flashed.
+> see the [fork README](../../README.md) for how this fork is built and flashed.
 
 # NightDriverStrip <!-- omit in toc -->
 
@@ -13,13 +13,13 @@
 ![CI](https://github.com/PlummersSoftwareLLC/NightDriverStrip/actions/workflows/CI.yml/badge.svg) ![Release Web Installer build and deploy](https://github.com/PlummersSoftwareLLC/NightDriverStrip/actions/workflows/release.yml/badge.svg)
 
 <!-- markdownlint-disable MD033 /no-inline-html -->
-<img src="../assets/NightDriverLogo-small.png" width="400" alt="NightDriver logo" />
+<img src="../../assets/NightDriverLogo-small.png" width="400" alt="NightDriver logo" />
 
 <!-- markdownlint-disable-next-line MD036 /no-emphasis-as-heading -->
 _Davepl, 9/19/2021_
 
 - See [Discussions](http://github.com/PlummersSoftwareLLC/NightDriverStrip/discussions) for questions and comments.
-- See source code and [COPYING.txt](../COPYING.txt) for detailed technical and licensing information including versions.
+- See source code and [COPYING.txt](../../COPYING.txt) for detailed technical and licensing information including versions.
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -93,7 +93,7 @@ Please follow these steps to flash and, if supported, set up WiFi on your device
 1. Connect your device to your computer with a USB cable.
 
 2. Navigate to the following URL in your browser: <https://plummerssoftwarellc.github.io/NightDriverStrip>. It should then show a screen that looks like this:
-   ![Installer start screen](../assets/installer-start.png)
+   ![Installer start screen](../../assets/installer-start.png)
 
 3. Select your device (like "M5StickC Plus") from the drop-down list. A second drop-down with supported projects on that device will then appear.
 
@@ -144,7 +144,7 @@ If you want to change the WiFi configuration on an already flashed device, use t
 
 The images included in the installer are built using the current state of the source code in this repository. If there's anything you'd like to change in (the configuration of) the project you want to use, then it is time to move to the next stage.
 
-As the next stage will quite quickly require some knowledge of the structure of the application that is NightDriverStrip, this may be a good time to read the [Introduction to the NightDriverStrip codebase](CODEBASE_INTRO.md).
+As the next stage will quite quickly require some knowledge of the structure of the application that is NightDriverStrip, this may be a good time to read the [Introduction to the NightDriverStrip codebase](../CODEBASE_INTRO.md).
 
 ## Device web UI and API
 
@@ -152,10 +152,10 @@ On devices with WiFi, NightDriverStrip can start a webserver that hosts the web 
 
 When the device is started with the webserver enabled, the web UI can be accessed by opening a web browser and typing the IP address of your device in the address bar. Once loaded, the icons at the left of the screen can be used to toggle views within the UI on and off.
 
-More information about the web UI can be found [in its own README.md](../site/README.md).
+More information about the web UI can be found [in its own README.md](../../site/README.md).
 
 Besides the web UI, the webserver also publishes a REST-like API. Amongst others, a range of configuration settings can be read and changed using it.
-More information about the API is available in [REST_API.md](REST_API.md).
+More information about the API is available in [REST_API.md](../REST_API.md).
 
 ## Getting started with the source code
 
@@ -299,7 +299,7 @@ To compile the front-end application (which is part of every PlatformIO build) a
 
 The web UI uses Vite 8, which needs Node `^20.19` or `>=22.12` (enforced by the `engines` field in `site/package.json`); the current release has been built with Node 26. `tools/bake_site.py` runs `npm ci` only when `site/package-lock.json` is newer than `node_modules`.
 
-For details on working with the frontend application see [site/README.md](../site/README.md).
+For details on working with the frontend application see [site/README.md](../../site/README.md).
 
 ### Build commands
 
@@ -330,7 +330,7 @@ pio run --target uploadfs --environment <project name>
 
 ## Tools
 
-This repository includes a number of scrips to perform various tasks during or after building projects. They are included in the [`tools`](../tools) directory. Please note that the scripts expect to be started from the project's main directory. So, using:
+This repository includes a number of scrips to perform various tasks during or after building projects. They are included in the [`tools`](../../tools) directory. Please note that the scripts expect to be started from the project's main directory. So, using:
 
 ```shell
 tools/buddybuild.sh

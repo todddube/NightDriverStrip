@@ -6,7 +6,7 @@ compile_commands.json
 tools/__pycache__
 src/uzlib/src/*.o
 
-# Generated before every build by tools/build_timestamp.py
+# Generated before every build by tools/build/build_timestamp.py
 include/build_timestamp.h
 
 # Private / per-machine configuration
