@@ -110,12 +110,6 @@ extern std::mutex g_buffer_mutex;
 
 #define FLASH_VERSION          40   // Update ONLY this to increment the version number
 
-#ifndef USE_HUB75                   // We support strips by default unless specifically defined out
-    #ifndef USE_WS281X
-        #define USE_WS281X 1
-    #endif
-#endif
-
 #define XSTR(x) ND_STR(x)           // The defs will generate the stringized version of it
 #if FLASH_VERSION > 99
     #define ND_STR(x) "v"#x
@@ -139,15 +133,6 @@ extern std::mutex g_buffer_mutex;
 
 #define PERIOD_FROM_FREQ(f) (round(1000000 * (1.0 / f)))    // Calculate period in microseconds (us) from frequency in Hz
 #define FREQ_FROM_PERIOD(p) (1.0 / p * 1000000)             // Calculate frequency in Hz given the period in microseconds (us)
-
-// I've built and run this on the Heltec Wifi 32 module and the M5StickC.  The
-// main difference is pinout and the OLED/LCD screen.  The presence of absence
-// of the OLED/LCD is now controlled separately, but M5 is always equipped
-// with one (but it doesn't have to be used!).
-
-#if M5STICKC || M5STICKCPLUS || M5STICKCPLUS2 || M5STACKCORE2 || M5TAB
-    #define USE_M5 1
-#endif
 
 #if USE_HUB75
     #ifndef USE_MATRIX
@@ -489,13 +474,6 @@ extern std::mutex g_buffer_mutex;
 
 
 
-#ifdef ESP32FEATHERTFT
-// Commented out because FastLED crashes if the onboard pixel is used
-//    #define ONBOARD_PIXEL_ORDER     EOrder::RGB
-//    #define ONBOARD_PIXEL_POWER     34
-//    #define ONBOARD_PIXEL_DATA      33
-#endif
-
 #ifndef CAPTION_TIME
 #define CAPTION_TIME 3000
 #endif
@@ -516,31 +494,6 @@ extern std::mutex g_buffer_mutex;
 #define FULL_COLOR_REMOTE_FILL 0
 #endif
 
-// Convenience shortcut to avoid cluttering all the above with #if pretzels.
-// This allows single, easy setting from either a platform.ini (or override)
-// or allowing this to be set from the command line build. e.g.:
-// $ PLATFORMIO_BUILD_FLAGS="-DLED_PIN0=14 -DUSE_ALL_NETWORKING" \
-//   pio run --target upload -e lilygo-tdisplay-s3-demo
-
-#if USE_ALL_NETWORKING
-    #undef ENABLE_WIFI
-    #define ENABLE_WIFI             1   // Connect to WiFi
-
-    #undef INCOMING_WIFI_ENABLED
-    #define INCOMING_WIFI_ENABLED   1   // Accepting incoming color data and commands
-    #undef ENABLE_NTP
-    #define ENABLE_NTP              1   // Set the clock from the web
-
-    #undef ENABLE_OTA
-    #define ENABLE_OTA              1
-
-    #undef ENABLE_WEBSERVER
-    #define ENABLE_WEBSERVER        1   // Turn on the internal webserver
-
-    #undef ENABLE_WEB_UI
-    #define ENABLE_WEB_UI           1   // Enable HTTP pathnames for the web UI
-#endif
-
 // Common globals
 
 // g_aRingSizeTable
@@ -556,22 +509,6 @@ extern const int g_aRingSizeTable[];
 
 #define MILLIS_PER_SECOND   1000
 #define MICROS_PER_MILLI    1000
-
-#ifndef M5STICKC
-#define M5STICKC 0
-#endif
-
-#ifndef M5STICKCPLUS
-#define M5STICKCPLUS 0
-#endif
-
-#ifndef M5STICKCPLUS2
-#define M5STICKCPLUS2 0
-#endif
-
-#ifndef M5STACKCORE2
-#define M5STACKCORE2 0
-#endif
 
 #ifndef COLORDATA_SERVER_ENABLED
   #if ENABLE_WIFI
@@ -600,21 +537,10 @@ extern const int g_aRingSizeTable[];
 #define WEB_SOCKETS_ANY_ENABLED (COLORDATA_WEB_SOCKET_ENABLED || EFFECTS_WEB_SOCKET_ENABLED)
 
 // Microphone
-//
-// The M5 mic is on Pin34, but when I wire up my own microphone module I usually put it on pin 36.
 
 #if ENABLE_AUDIO
     #ifndef INPUT_PIN
-        #if TTGO
-            #define INPUT_PIN (36)
-        #elif ELECROW
-            #define INPUT_PIN (41)
-        #elif USE_M5
-            #define INPUT_PIN (34)
-            #define IO_PIN (0)
-        #else
-            #define INPUT_PIN (36)    // Audio line input, ADC #1, input line 0 (GPIO pin 36)
-        #endif
+        #define INPUT_PIN (36)    // Audio line input, ADC #1, input line 0 (GPIO pin 36)
     #endif
 #else
     #define INPUT_PIN 0
@@ -625,7 +551,7 @@ extern const int g_aRingSizeTable[];
 #endif
 
 // Set and use for I2S input.
-#if USE_I2S_AUDIO_PINS || ELECROW
+#if USE_I2S_AUDIO
   // Bit clock
   #ifndef I2S_BCLK_PIN
     #define I2S_BCLK_PIN   39

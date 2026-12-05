@@ -163,9 +163,6 @@
 #include <esp_now.h>
 #endif
 #include <IPAddress.h>
-#if USE_M5
-#include <M5Unified.h>
-#endif
 #include <memory>
 #include <mutex>
 #include <nvs.h>
@@ -207,9 +204,6 @@ extern "C"
 #endif
 #include "values.h"
 #include "websocketserver.h"
-#if USE_WS281X
-#include "ws281xgfx.h"
-#endif
 
 
 
@@ -484,12 +478,6 @@ void setup()
         if (INPUT_PIN >= 0)
             pinMode(INPUT_PIN, INPUT);
         #endif
-        #if TTGO
-            pinMode(37, OUTPUT);            // This pin layout allows for mounting a MAX4466 to the backside
-            digitalWrite(37, LOW);          //   of a TTGO with the OUT pin on 36, GND on 37, and Vcc on 38
-            pinMode(38, OUTPUT);
-            digitalWrite(38, HIGH);
-        #endif
     }
     #endif
 
@@ -502,12 +490,6 @@ void setup()
     #if USE_HUB75
         // HUB75GFX is used for HUB75 projects like the Mesmerizer
         HUB75GFX::InitializeHardware(devices);
-    #elif HEXAGON
-        // Hexagon is for a PCB wtih 271 LEDss arranged in the face of a hexagon
-        HexagonGFX::InitializeHardware(devices);
-    #elif USE_WS281X
-        // WS281xGFX is used for simple strips or for matrices woven from strips
-        WS281xGFX::InitializeHardware(devices);
     #endif
 
     // Initialize all the built-in effects
@@ -612,10 +594,6 @@ void loop()
 
             strOutput += str_sprintf("Mem: %zu, LargestBlk: %zu, PSRAM Free: %zu/%zu, ", (size_t)ESP.getFreeHeap(), (size_t)ESP.getMaxAllocHeap(), (size_t)ESP.getFreePsram(), (size_t)ESP.getPsramSize());
             strOutput += str_sprintf("LED FPS: %lu ", (unsigned long)g_Values.FPS);
-
-            #if USE_WS281X
-                strOutput += str_sprintf("LED Bright: %3.0lf%%, LED Watts: %lu, ", g_Values.Brite, (unsigned long)g_Values.Watts);
-            #endif
 
             #if USE_HUB75
                 strOutput += str_sprintf("Refresh: %d Hz, Power: %d mW, Brite: %3.0lf%%, ", HUB75GFX::matrix.getRefreshRate(), g_Values.MatrixPowerMilliwatts, g_Values.MatrixScaledBrightness / 2.55);

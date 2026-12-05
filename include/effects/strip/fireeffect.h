@@ -190,11 +190,7 @@ class FireEffect : public EffectWithId<FireEffect>
             int sum = std::accumulate(begin, end, 0);
             auto avg = sum / CellsPerLED;
 
-            #if LANTERN
-                CRGB color = CRGB(avg, avg * .45, avg * .08);
-            #else
-                CRGB color = GetBlackBodyHeatColor(avg/(float)std::numeric_limits<uint8_t>::max());
-            #endif
+            CRGB color = GetBlackBodyHeatColor(avg/(float)std::numeric_limits<uint8_t>::max());
 
             // If we're reversed, we work from the end back.  We don't reverse the bonus pixels
 

@@ -72,10 +72,6 @@
     #include "hub75gfx.h"
 #endif
 
-#ifdef USE_WS281X
-    #include "ws281xgfx.h"
-#endif
-
 #if USE_MATRIX
 
     #if ENABLE_WIFI

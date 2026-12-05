@@ -40,10 +40,6 @@
 #include "jsonserializer.h"
 #include "random_utils.h"
 
-#if HEXAGON
-#include "ws281xgfx.h"
-#endif
-
 // Static member definitions
 EffectSettingSpecs LEDStripEffect::_baseSettingSpecs = {};
 
@@ -138,13 +134,6 @@ std::shared_ptr<GFXBase> LEDStripEffect::g(size_t channel) const
 {
     return _GFX[channel];
 }
-
-#if HEXAGON
-std::shared_ptr<HexagonGFX> LEDStripEffect::hg(size_t channel)
-{
-    return std::static_pointer_cast<HexagonGFX>(_GFX[channel]);
-}
-#endif
 
 bool LEDStripEffect::CanDisplayVUMeter() const { return true; }
 

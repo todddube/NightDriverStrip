@@ -42,10 +42,6 @@
 
 #include <arduinoFFT.h>
 
-#if USE_M5
-    #include <M5Unified.h>
-#endif
-
 // SoundAnalyzerBase
 //
 // Construct analyzer, allocate buffers (PSRAM-preferred), set initial state.
@@ -117,16 +113,12 @@ void SoundAnalyzerBase::SampleAudio()
     return;
 #endif
 
-#if USE_M5
-    bytesRead = SampleM5();
-#else
     // Attempt to sample from all supported backends.
     // Those not active in the current configuration will return 0 immediately.
     if (bytesRead == 0) bytesRead = SampleI2S_Modern();
     if (bytesRead == 0) bytesRead = SampleI2S_Legacy();
     if (bytesRead == 0) bytesRead = SampleADC_Modern();
     if (bytesRead == 0) bytesRead = SampleADC_Legacy();
-#endif
 
     if (bytesRead == 0) return;
 
@@ -207,7 +199,7 @@ float SoundAnalyzerBase::BeatEnhance(float amt)
 
 // InitAudioInput
 //
-// Entry point for configuring board-specific audio input (M5, I2S Digital, or I2S ADC Analog).
+// Entry point for configuring board-specific audio input (I2S Digital, or I2S ADC Analog).
 void SoundAnalyzerBase::InitAudioInput()
 {
 #if INPUT_PIN < 0
@@ -217,9 +209,6 @@ void SoundAnalyzerBase::InitAudioInput()
 
     debugV("Begin InitAudioInput...");
 
-#if USE_M5
-    InitM5();
-#else
     // Digital Microphones
     InitI2S_Modern();
     InitI2S_Legacy();
@@ -227,7 +216,6 @@ void SoundAnalyzerBase::InitAudioInput()
     // Analog Microphones
     InitADC_Modern();
     InitADC_Legacy();
-#endif
     debugV("InitAudioInput Complete\n");
 }
 
@@ -388,25 +376,9 @@ void SoundAnalyzerBase::RunSamplerPass()
 
 // --- Private Initialization Helpers ---
 
-void SoundAnalyzerBase::InitM5()
-{
-#if USE_M5
-    debugI("Audio: Initializing M5Stack Microphone");
-    // Can't use speaker and mic at the same time, and speaker defaults on, so turn it off
-    M5.Speaker.setVolume(255);
-    M5.Speaker.end();
-    auto cfg = M5.Mic.config();
-    cfg.sample_rate = SAMPLING_FREQUENCY;
-    cfg.noise_filter_level = 0;
-    cfg.magnification = 8;
-    M5.Mic.config(cfg);
-    M5.Mic.begin();
-#endif
-}
-
 void SoundAnalyzerBase::InitI2S_Modern()
 {
-#if (USE_I2S_AUDIO || ELECROW) && IS_IDF5
+#if USE_I2S_AUDIO && IS_IDF5
     debugI("Audio: Initializing I2S Digital Mic (Modern) on BCLK:%d WS:%d DIN:%d", I2S_BCLK_PIN, I2S_WS_PIN, INPUT_PIN);
     // Digital Microphones (INMP441, etc.) - Standard I2S Mode
     i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_AUTO, I2S_ROLE_MASTER);
@@ -431,7 +403,7 @@ void SoundAnalyzerBase::InitI2S_Modern()
 
 void SoundAnalyzerBase::InitI2S_Legacy()
 {
-#if (USE_I2S_AUDIO || ELECROW) && !IS_IDF5
+#if USE_I2S_AUDIO && !IS_IDF5
     debugI("Audio: Initializing I2S Digital Mic (Legacy) on BCLK:%d WS:%d DIN:%d", I2S_BCLK_PIN, I2S_WS_PIN, INPUT_PIN);
     const i2s_config_t i2s_config = {.mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_RX),
                                      .sample_rate = SAMPLING_FREQUENCY,
@@ -463,7 +435,7 @@ void SoundAnalyzerBase::InitI2S_Legacy()
 
 void SoundAnalyzerBase::InitADC_Modern()
 {
-#if !USE_M5 && !USE_I2S_AUDIO && IS_IDF5
+#if !USE_I2S_AUDIO && IS_IDF5
     debugI("Audio: Initializing I2S ADC Analog Mic (Modern) on Channel 0");
     adc_continuous_handle_cfg_t adc_config = {
         .max_store_buf_size = 1024,
@@ -494,7 +466,7 @@ void SoundAnalyzerBase::InitADC_Modern()
 
 void SoundAnalyzerBase::InitADC_Legacy()
 {
-#if !USE_M5 && !USE_I2S_AUDIO && !IS_IDF5 && defined(SOC_I2S_SUPPORTS_ADC)
+#if !USE_I2S_AUDIO && !IS_IDF5 && defined(SOC_I2S_SUPPORTS_ADC)
     debugI("Audio: Initializing I2S ADC Analog Mic (Legacy) on Channel 0");
     static_assert(SOC_I2S_SUPPORTS_ADC, "This ESP32 model does not support ADC built-in mode");
 
@@ -521,23 +493,10 @@ void SoundAnalyzerBase::InitADC_Legacy()
 
 // --- Private Sampling Helpers ---
 
-size_t SoundAnalyzerBase::SampleM5()
-{
-    size_t bytesRead = 0;
-#if USE_M5
-    constexpr auto bytesExpected = MAX_SAMPLES * sizeof(ptrSampleBuffer[0]);
-    if (M5.Mic.record((int16_t *)ptrSampleBuffer.get(), MAX_SAMPLES, SAMPLING_FREQUENCY, false))
-    {
-        bytesRead = bytesExpected;
-    }
-#endif
-    return bytesRead;
-}
-
 size_t SoundAnalyzerBase::SampleI2S_Modern()
 {
     size_t bytesReadTotal = 0;
-#if (USE_I2S_AUDIO || ELECROW) && IS_IDF5
+#if USE_I2S_AUDIO && IS_IDF5
     static int32_t tempBuffer[MAX_SAMPLES * 2];
     constexpr int kChannels = 2;
     size_t bytesToRead = MAX_SAMPLES * kChannels * sizeof(int32_t);
@@ -560,7 +519,7 @@ size_t SoundAnalyzerBase::SampleI2S_Modern()
 size_t SoundAnalyzerBase::SampleI2S_Legacy()
 {
     size_t bytesRead = 0;
-#if (USE_I2S_AUDIO || ELECROW) && !IS_IDF5
+#if USE_I2S_AUDIO && !IS_IDF5
     constexpr int kChannels = 2; // RIGHT + LEFT
     constexpr auto wordsToRead = MAX_SAMPLES * kChannels;
     constexpr auto bytesExpected32 = wordsToRead * sizeof(int32_t);
@@ -601,7 +560,7 @@ size_t SoundAnalyzerBase::SampleI2S_Legacy()
 size_t SoundAnalyzerBase::SampleADC_Modern()
 {
     size_t ret_num = 0;
-#if !USE_M5 && !USE_I2S_AUDIO && IS_IDF5
+#if !USE_I2S_AUDIO && IS_IDF5
     constexpr size_t bytesToRead = MAX_SAMPLES * sizeof(uint16_t);
     esp_err_t err = adc_continuous_read(_adc_handle, (uint8_t*)ptrSampleBuffer.get(), bytesToRead, (uint32_t*)&ret_num, 0);
 
@@ -622,7 +581,7 @@ size_t SoundAnalyzerBase::SampleADC_Modern()
 size_t SoundAnalyzerBase::SampleADC_Legacy()
 {
     size_t bytesRead = 0;
-#if !USE_M5 && !USE_I2S_AUDIO && !IS_IDF5 && defined(SOC_I2S_SUPPORTS_ADC)
+#if !USE_I2S_AUDIO && !IS_IDF5 && defined(SOC_I2S_SUPPORTS_ADC)
     constexpr auto bytesExpected16 = MAX_SAMPLES * sizeof(ptrSampleBuffer[0]);
     ESP_ERROR_CHECK(i2s_read(I2S_NUM_0, (void *)ptrSampleBuffer.get(), bytesExpected16, &bytesRead, 100 / portTICK_PERIOD_MS));
     if (bytesRead != bytesExpected16)
@@ -818,8 +777,6 @@ const PeakData & SoundAnalyzer<Params>::ProcessPeaksEnergy()
 
 // Explicit implementations for all standard AudioInputParams configurations
 template class SoundAnalyzer<kParamsMesmerizer>;
-template class SoundAnalyzer<kParamsM5>;
-template class SoundAnalyzer<kParamsM5Plus2>;
 template class SoundAnalyzer<kParamsI2SExternal>;
 
 #endif

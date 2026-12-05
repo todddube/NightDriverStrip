@@ -101,38 +101,6 @@ inline constexpr AudioInputParams kParamsMesmerizer
 // PC Remote uses Mesmerizer defaults
 inline constexpr AudioInputParams kParamsPCRemote = kParamsMesmerizer;
 
-// M5 variants use a higher postScale by default
-inline constexpr AudioInputParams kParamsM5
-{
-    4.0f,      // windowPowerCorrection
-    0.02f,     // energyNoiseAdapt
-    0.98f,     // energyNoiseDecay
-    0.95f,     // energyEnvDecay (faster decay for quicker adaptation)
-    0.01f,     // energyMinEnv (higher floor for faster startup)
-    1.5f,      // bandCompHigh (boost upper bands for M5)
-    3.0f,      // envFloorFromNoise
-    0.0f,      // frameSNRGate
-    1.0f,      // postScale
-    (1.0/8.0), // compressGamma (cube root)
-    1000000,   // quietEnvFloorGate (cutoff gates all ssound when below this level)
-    1000.0f    // liveAttackPerSec
-};
-inline constexpr AudioInputParams kParamsM5Plus2
-{
-    4.0f,      // windowPowerCorrection
-    0.02f,     // energyNoiseAdapt
-    0.98f,     // energyNoiseDecay
-    0.95f,     // energyEnvDecay (faster decay for quicker adaptation)
-    0.01f,     // energyMinEnv (higher floor for faster startup)
-    1.0f,      // bandCompHigh (no attenuation for high bands)
-    3.0f,      // envFloorFromNoise
-    0.0f,      // frameSNRGate
-    1.0f,      // postScale
-    (1.0/3.0), // compressGamma (cube root)
-    1500000,   // quietEnvFloorGate (cutoff gates all ssound when below this level)
-    1000.0f    // liveAttackPerSec
-};
-
 // I2S External microphones (INMP441, etc.) use higher postScale and less aggressive gating
 inline constexpr AudioInputParams kParamsI2SExternal
 {
@@ -533,13 +501,11 @@ class SoundAnalyzerBase : public ISoundAnalyzer
     // Calculate a logarithmic scale for the bands like you would find on a graphic equalizer display
     virtual const PeakData & ProcessPeaksEnergy() = 0;
 
-    void InitM5();
     void InitI2S_Modern();
     void InitI2S_Legacy();
     void InitADC_Modern();
     void InitADC_Legacy();
 
-    size_t SampleM5();
     size_t SampleI2S_Modern();
     size_t SampleI2S_Legacy();
     size_t SampleADC_Modern();
@@ -577,11 +543,7 @@ class SoundAnalyzer : public SoundAnalyzerBase
 #endif
 
 #if ENABLE_AUDIO
-    #if M5STICKCPLUS2
-    using ProjectSoundAnalyzer = SoundAnalyzer<kParamsM5Plus2>;
-    #elif USE_M5
-    using ProjectSoundAnalyzer = SoundAnalyzer<kParamsM5>;
-    #elif USE_I2S_AUDIO
+    #if USE_I2S_AUDIO
     using ProjectSoundAnalyzer = SoundAnalyzer<kParamsI2SExternal>;
     #else
     using ProjectSoundAnalyzer = SoundAnalyzer<kParamsMesmerizer>;

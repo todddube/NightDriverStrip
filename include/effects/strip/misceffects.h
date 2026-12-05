@@ -33,10 +33,6 @@
 
 
 
-#if HEXAGON
-#include "ws281xgfx.h"
-#endif
-
 #include <deque>
 
 #include "array_utils.h"
@@ -750,33 +746,3 @@ class PDPCMXEffect : public EffectWithId<PDPCMXEffect>
     }
 };
 
-#if HEXAGON
-////////////////////////////////////////////////
-// Hexagon Effects
-////////////////////////////////////////////////
-
-class OuterHexRingEffect : public EffectWithId<OuterHexRingEffect>
-{
-  public:
-
-    OuterHexRingEffect() : EffectWithId<OuterHexRingEffect>("OuterRingHexEffect") {}
-    OuterHexRingEffect(const JsonObjectConst& jsonObject) : EffectWithId<OuterHexRingEffect>(jsonObject) {}
-
-    virtual void Draw() override
-    {
-        static int colorOffset = HUE_BLUE;
-        static int indent = 0;
-
-        EVERY_N_MILLIS(20)
-          colorOffset += 4;
-
-        EVERY_N_MILLIS(100)
-          indent = (indent + 1) % 9;
-
-        fadeAllChannelsToBlackBy(75);
-
-        CRGB color = ColorFromPalette(RainbowColors_p, indent*32 + colorOffset);
-        hg()->fillHexRing(indent, color);
-    }
-};
-#endif // HEXAGON

@@ -41,10 +41,6 @@
 
 class GFXBase;
 
-#if HEXAGON
-class HexagonGFX;
-#endif
-
 // Declarations related to effect settings, and their SettingSpecs. The definitions revolving around
 // SettingSpecs are mainly there because getting it right is a bit finicky due to the container type
 // used and the class static nature of the actual containers. Particularly adding an initializer for
@@ -142,10 +138,6 @@ class LEDStripEffect : public IJSONSerializable
     virtual void Draw() = 0;                                        // Your effect must implement these
 
     std::shared_ptr<GFXBase> g(size_t channel = 0) const;
-
-    #if HEXAGON
-      std::shared_ptr<HexagonGFX> hg(size_t channel = 0);
-    #endif
 
     virtual bool CanDisplayVUMeter() const;
 
