@@ -10,6 +10,7 @@ This project grew out of [Dave Plummer's NightDriverStrip](https://github.com/Pl
 it exists because of him. [See the thank-you below.](#thank-you-dave)
 
 - [What's in it](#whats-in-it)
+- [Gallery](#gallery)
 - [Build, deploy and run locally](#build-deploy-and-run-locally)
 - [Everyday commands](#everyday-commands)
 - [My board](#my-board)
@@ -34,6 +35,35 @@ it exists because of him. [See the thank-you below.](#thank-you-dave)
   images you can flash over Wi-Fi without a toolchain.
 - **Backups.** A settings export/restore over the network, and full flash dumps over USB.
 - **Snow**, the one effect written here: falling flakes in pale ice-blue.
+
+## Gallery
+
+### On the panel
+
+Recorded from the board itself: each clip is 3 seconds of the real 64×32 frames, taken from its live preview stream
+(`/ws/frames`). The green dots along the top edge are the audio VU meter. Snow is the one effect written here.
+
+| | | | |
+|:-:|:-:|:-:|:-:|
+| <img src="assets/gallery/fireplace.gif" width="192" alt="Fireplace effect on the LED panel"> | <img src="assets/gallery/plasmawave.gif" width="192" alt="PlasmaWave effect on the LED panel"> | <img src="assets/gallery/metaballs.gif" width="192" alt="MetaBalls effect on the LED panel"> | <img src="assets/gallery/hypnosis.gif" width="192" alt="Hypnosis effect on the LED panel"> |
+| **Fireplace** | **PlasmaWave** | **MetaBalls** | **Hypnosis** |
+| <img src="assets/gallery/star-deep.gif" width="192" alt="Star Deep effect on the LED panel"> | <img src="assets/gallery/supernova.gif" width="192" alt="Supernova effect on the LED panel"> | <img src="assets/gallery/smoke.gif" width="192" alt="Smoke effect on the LED panel"> | <img src="assets/gallery/color-rain.gif" width="192" alt="Color Rain effect on the LED panel"> |
+| **Star Deep** | **Supernova** | **Smoke** | **Color Rain** |
+| <img src="assets/gallery/tesseract.gif" width="192" alt="Tesseract effect on the LED panel"> | <img src="assets/gallery/spiro.gif" width="192" alt="Spiro effect on the LED panel"> | <img src="assets/gallery/life.gif" width="192" alt="Life effect on the LED panel"> | <img src="assets/gallery/snow.gif" width="192" alt="Snow effect on the LED panel"> |
+| **Tesseract** | **Spiro** | **Life** | **Snow** |
+| <img src="assets/gallery/weather.gif" width="192" alt="Weather effect on the LED panel"> | <img src="assets/gallery/clock.gif" width="192" alt="Clock effect on the LED panel"> | <img src="assets/gallery/nyancat.gif" width="192" alt="Nyancat effect on the LED panel"> | <img src="assets/gallery/pacman.gif" width="192" alt="Pacman effect on the LED panel"> |
+| **Weather** | **Clock** | **Nyancat** | **Pacman** |
+
+### In the browser
+
+Every effect card has a small animated LED panel that hints at its kind of light show:
+
+<img src="assets/ui-cards.gif" alt="A row of effect cards in the web UI, each with a small animated LED panel">
+
+<a href="assets/ui-light.png"><img src="assets/ui-light.png" width="640" alt="The web UI in light mode"></a>
+
+To refresh the panel clips: `node tools/gallery/capture.mjs <board-ip> <dir> <index-to-restore> 61:snow …`, then
+`MAXMS=3000 COLORS=64 python3 tools/gallery/frames_to_gif.py <dir>/snow assets/gallery/snow.gif`.
 
 ## Build, deploy and run locally
 
@@ -135,9 +165,10 @@ Another physical board can get its own section in a git-ignored `devices.local.i
 | `include/effects/matrix/` | The matrix effects, one header each; registered in `src/effects.cpp` |
 | `site/` | The web UI (Preact + Vite), built and embedded into the firmware on every build |
 | `tools/` | Scripts run by hand or by `make`: `doctor.py`, `device_backup.py`, `bench.py`, `macro_snapshot.py`, `nightdriver_client.py` |
+| `tools/gallery/` | Records the README's LED clips from the board and turns them into GIFs |
 | `tools/build/` | Scripts PlatformIO runs during a build (build timestamp, UI bake, merged image) |
 | `config/` | Flash partition table and time zone data |
-| `assets/` | Images and GIFs embedded in the firmware (weather icons, animations) |
+| `assets/` | Images and GIFs embedded in the firmware (weather icons, animations); README screenshots, and the gallery clips in `assets/gallery/` |
 | `extras/` | The 3D-printable Mesmerizer stand, and PC scripts that stream frames and audio to the board |
 | `docs/` | Status, plan, backups, API and architecture notes; `docs/archive/` holds history |
 | `.github/workflows/` | CI on every push, and the release build |
