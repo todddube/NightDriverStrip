@@ -218,7 +218,9 @@ against the board, with device writes intercepted.
    - Put pins, matrix size, task cores and priorities, refresh rate and feature switches in `include/board/mesmerizer.h` as `constexpr`.
    - Today these are spread across about 582 `#if` lines (117 of them in `globals.h`).
    - Then delete the code that never compiles for you: `src/amoled` and `include/amoled` (~3k lines), `screen*` (~1.3k), `ws281xgfx`, the HEXAGON/M5/TFT branches in `main.cpp:474-513`, and the strip effects you don't use (about 4k of the 6k lines in `include/effects/strip/`).
-2. **Effect metadata from the firmware.**
+2. **Effect metadata from the firmware.** *(Stable identity done 2026-12-05: `/effects` returns `id` and `fi`, every
+   effect endpoint accepts `effectId`, and the UI keys cards and the settings dialog on it. Still to do: `category`,
+   `audioReactive`, `needsWifi`.)*
    - Register each effect with `key`, `category`, `audioReactive` and `needsWifi`, and return them from `GET /effects`.
    - That replaces the guessing in `site/src/util/categories.js`, and gives the UI a stable identity to key on instead of indices.
 3. **Settings schema endpoint.**
@@ -410,7 +412,7 @@ As built, this is a `Makefile` (run `make` to list tasks), not a `justfile`. The
 | U2 | ✔ Version banner always says mismatch (script order); `IS_DEVICE` only matches `192.168.*` | `platformio.ini:344-345`, `DevBanner.jsx:15,89` | P0 | S |
 | U3 | ✔ Empty interval saves 0 (pins the effect); every blur writes flash | `EffectToolbar.jsx:29`, `useEffectActions.js:30` | P0 | S |
 | U4 | Countdown can freeze; WS messages carry no remaining time | `countdown.jsx:11,18`, `effectsContext.jsx:70` | P1 | S |
-| U5 | Index-based identity: another tab's reorder can retarget an open settings dialog | `designer.jsx:42`, `configDialog.jsx:246,255` | P1 | M |
+| U5 | ✔ Index-based identity: another tab's reorder can retarget an open settings dialog (fixed 2026-12-05: `id` + `effectId`) | `designer.jsx:42`, `configDialog.jsx:246,255` | P1 | M |
 | U6 | No confirmation on destructive resets | `home.jsx:194-201` | P1 | S |
 | U7 | `hasValidation` and `/settings/validated` unused | `configDialog.jsx:255` | P1 | S |
 | U8 | No responsive layout; gear button is hover-only (unusable on touch) | `styles.css:275-279` | P1 | M |

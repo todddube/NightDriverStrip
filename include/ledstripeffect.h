@@ -93,6 +93,12 @@ class LEDStripEffect : public IJSONSerializable
     // a saved effect list with the current default list (see EffectManager::LoadJSONEffects).
     FactoryId _factoryId = 0;
 
+    // Unique per effect instance for this boot (never reused, never persisted; random base per boot). Reordering the list
+    // doesn't change it, so API clients address an effect by it ("effectId") instead of by its index,
+    // which another client's reorder can change under them.
+    const uint32_t _instanceId = NextInstanceId();
+    static uint32_t NextInstanceId();
+
     // This "lazy loads" the SettingSpec instances for LEDStripEffect. Note that it adds the actual
     // instances to a static vector, meaning they are loaded once for all effects. The _settingSpecReferences
     // instance variable vector only contains reference_wrappers to the actual SettingSpecs to save
@@ -269,6 +275,7 @@ class LEDStripEffect : public IJSONSerializable
     bool IsCoreEffect() const;
     FactoryId FactoryID() const { return _factoryId; }
     void SetFactoryID(FactoryId factoryId) { _factoryId = factoryId; }
+    uint32_t InstanceId() const { return _instanceId; }
 
     // Lazily loads the SettingsSpecs for this effect if they haven't been loaded yet, and
     // returns a vector with reference_wrappers to them.

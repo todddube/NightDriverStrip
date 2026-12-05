@@ -32,6 +32,7 @@
 #include "ledstripeffect.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cstdlib>
 #include <iterator>
 #include <stdexcept>
@@ -85,6 +86,14 @@ void LEDStripEffect::FillBaseSettingSpecs()
 // LEDStripEffect
 //
 // Base class for an LED strip effect.  At a minimum they must draw themselves and provide a unique name.
+
+uint32_t LEDStripEffect::NextInstanceId()
+{
+    // Each boot starts at a random base, so an id a client kept from before a restart misses (404)
+    // instead of silently naming a different effect.
+    static std::atomic<uint32_t> nextId { (esp_random() & 0x7FFF) * 0x10000 + 1 };
+    return nextId++;
+}
 
 // Constructor doesn't take an effect number; effect identity is provided by effectId()
 

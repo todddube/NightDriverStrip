@@ -39,7 +39,7 @@ const DesignerPanel = ({ open, addNotification }) => {
     const disabledEffects = sorted.filter(e => !e.enabled);
 
     const effectProps = effect => ({
-        key:            `effect-${effect.origIdx}`,
+        key:            `effect-${effect.id ?? effect.origIdx}`,   // the id follows the effect through reorders
         effect,
         effectIndex:    effect.origIdx,
         navigateTo,

@@ -85,7 +85,7 @@ const Effect = ({ effect, effectIndex, effectEnable, navigateTo, requestRunning,
                     )}
                 </div>
 
-                {cfgOpen && <ConfigDialog heading={effect.name} effectIndex={effectIndex} open={cfgOpen} setOpen={setCfgOpen} />}
+                {cfgOpen && <ConfigDialog heading={effect.name} effectId={effect.id} effectIndex={effectIndex} open={cfgOpen} setOpen={setCfgOpen} />}
             </div>
         );
     }
@@ -129,7 +129,7 @@ const Effect = ({ effect, effectIndex, effectEnable, navigateTo, requestRunning,
                     <Icon name="settings" size={18} />
                 </button>
             </div>
-            {cfgOpen && <ConfigDialog heading={effect.name} effectIndex={effectIndex} open={cfgOpen} setOpen={setCfgOpen} />}
+            {cfgOpen && <ConfigDialog heading={effect.name} effectId={effect.id} effectIndex={effectIndex} open={cfgOpen} setOpen={setCfgOpen} />}
         </div>
     );
 };

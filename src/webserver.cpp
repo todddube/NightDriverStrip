@@ -294,11 +294,37 @@ bool CWebServer::IsPostParamTrue(AsyncWebServerRequest * pRequest, const String 
     return returnValue;
 }
 
-std::optional<size_t> CWebServer::RequireEffectIndex(AsyncWebServerRequest * pRequest, const char * paramName, bool post)
+std::optional<size_t> CWebServer::RequireEffectIndex(AsyncWebServerRequest * pRequest, const char * paramName, bool post,
+                                                     const char * idParamName)
 {
+    // An instance id wins over an index: another client's reorder can change an index between
+    // the caller's GET /effects and this request, but never an id.
+    if (idParamName && pRequest->hasParam(idParamName, post, false))
+    {
+        const String& text = pRequest->getParam(idParamName, post, false)->value();
+        char * end = nullptr;
+        unsigned long id = strtoul(text.c_str(), &end, 10);
+
+        if (text.isEmpty() || !isdigit(static_cast<unsigned char>(text[0])) || *end != '\0')
+        {
+            AddCORSHeaderAndSendBadRequest(pRequest, String(idParamName) + " must be a whole number");
+            return std::nullopt;
+        }
+
+        const auto& effects = g_ptrSystem->GetEffectManager().EffectsList();
+        for (size_t i = 0; i < effects.size(); i++)
+            if (effects[i]->InstanceId() == id)
+                return i;
+
+        AddCORSHeaderAndSendError(pRequest, HttpNotFound,
+                                  String("No effect with ") + idParamName + " " + text + " (deleted, or the device restarted)");
+        return std::nullopt;
+    }
+
     if (!pRequest->hasParam(paramName, post, false))
     {
-        AddCORSHeaderAndSendBadRequest(pRequest, String("Missing parameter ") + paramName);
+        AddCORSHeaderAndSendBadRequest(pRequest, String("Missing parameter ") + paramName
+                                       + (idParamName ? String(" or ") + idParamName : String()));
         return std::nullopt;
     }
 
@@ -354,6 +380,9 @@ void CWebServer::GetEffectListText(AsyncWebServerRequest * pRequest)
         effectDoc["name"]    = effect->FriendlyName();
         effectDoc["enabled"] = effect->IsEnabled();
         effectDoc["core"]    = effect->IsCoreEffect();
+        effectDoc["id"]      = effect->InstanceId();       // stable across reorders, for this boot
+        if (effect->FactoryID())
+            effectDoc["fi"]  = fnv1a::hash_to_string(effect->FactoryID());   // stable across boots (core effects)
 
         if (!j["Effects"].add(effectDoc))
         {
@@ -472,7 +501,7 @@ void CWebServer::MoveEffect(AsyncWebServerRequest * pRequest)
     if (!fromIndex)
         return;
 
-    auto toIndex = RequireEffectIndex(pRequest, "newIndex");
+    auto toIndex = RequireEffectIndex(pRequest, "newIndex", true, nullptr);   // a position, not an effect
     if (!toIndex)
         return;
 

@@ -44,6 +44,12 @@ In the sections below:
 - Parameters for GET requests are query parameters
 - Parameters for POST requests are HTTP POST body key/value pairs
 - Boolean parameters are considered to be true if their value is the text `true` (lower-case only) or any whole number other than 0 (zero).
+- **Naming an effect:** every endpoint below that takes `effectIndex` (or `currentEffectIndex`) also accepts
+  `effectId`, the effect's `id` from [`/effects`](#get-effect-list-information). If both are given, `effectId` wins.
+  Prefer it: an index changes when another client reorders, copies or deletes effects, and the request would then act
+  on a different effect; an id doesn't. Ids are unique for one boot and start at a random base after a restart, so a
+  stale id answers 404 rather than naming another effect. `newIndex` in [Move effect](#move-effect) is a position and
+  stays an index. (`effectId` and `id` since December 2026.)
 
 Besides a REST-like API with endpoints that are to be called by the client, the webserver can also be configured to publish one or two WebSockets. These are discussed at the end of this document.
 
@@ -58,7 +64,7 @@ This endpoint returns a JSON document with basic information about the effects o
 | URL | `/effects` | |
 | Method | GET | |
 | Parameters | | |
-| Response | 200 (OK) | A JSON blob with information about the device's effect list. The zero-based effect indexes used in other endpoints correspond with the indexes in this list. |
+| Response | 200 (OK) | A JSON blob with information about the device's effect list. The zero-based effect indexes used in other endpoints correspond with the indexes in this list. Each entry has `name`, `enabled`, `core`, `id` (the instance id to pass as `effectId`; stable across reorders until the next restart) and, for core effects, `fi` (the factory id: a hex string naming the effect type and its constructor arguments, stable across restarts). |
 
 ### Set current effect
 

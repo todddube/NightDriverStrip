@@ -1,6 +1,7 @@
 import { useState, useContext } from 'react';
 import { EffectsContext } from '../../../context/effectsContext';
 import { post } from '../../../api/device';
+import { effectTarget } from '../../../util/effectRef';
 
 // Device commands for the effects panel. Every call counts as in-flight while
 // it runs, failures are reported through addNotification, and the effect list
@@ -24,9 +25,11 @@ export function useEffectActions(addNotification) {
         return ok;
     };
 
-    const navigateTo   = idx => run('navigateTo', '/currentEffect', { currentEffectIndex: idx });
-    const effectEnable = (idx, enable) => run('effectEnable', enable ? '/enableEffect' : '/disableEffect', { effectIndex: idx });
-    const moveEffect   = (effectIndex, newIndex) => run('moveEffect', '/moveEffect', { effectIndex, newIndex });
+    // Effects are named by id when the firmware provides one (see util/effectRef.js); newIndex is a position.
+    const target       = (idx, indexParam) => effectTarget(effects[idx]?.id, idx, indexParam);
+    const navigateTo   = idx => run('navigateTo', '/currentEffect', target(idx, 'currentEffectIndex'));
+    const effectEnable = (idx, enable) => run('effectEnable', enable ? '/enableEffect' : '/disableEffect', target(idx));
+    const moveEffect   = (effectIndex, newIndex) => run('moveEffect', '/moveEffect', { ...target(effectIndex), newIndex });
     const saveInterval = secs => run('setInterval', '/settings', { effectInterval: secs * 1000 });
 
     // With shuffle on, "next" jumps to a random other enabled effect.

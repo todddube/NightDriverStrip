@@ -3,6 +3,7 @@ import Modal from "../../Modal";
 import { RgbColorPicker } from "react-colorful";
 import Icon from "../../Icon";
 import { getJson, post } from "../../../api/device";
+import { effectTarget } from "../../../util/effectRef";
 
 // Setting type enum — matches types.h/SettingSpec.SettingType
 const T = { Integer: 0, PositiveBigInteger: 1, Float: 2, Boolean: 3, String: 4, Palette: 5, Color: 6, Slider: 7 };
@@ -203,8 +204,12 @@ const ConfigInput = ({ setting, updateData, updateError }) => {
 };
 
 // ── Main dialog ───────────────────────────────────────────────────────────────
-const ConfigDialog = ({ heading, effectIndex, open, setOpen, saveCallback }) => {
-    const settingsPath = `/settings${effectIndex !== undefined ? '/effect' : ''}`;
+const ConfigDialog = ({ heading, effectId, effectIndex, open, setOpen, saveCallback }) => {
+    // Effect settings name the effect by id when there is one (util/effectRef.js), so the dialog stays on
+    // its effect if another tab reorders the list; the index is only used with older firmware.
+    const isEffect     = effectId !== undefined || effectIndex !== undefined;
+    const targetIndex  = effectId === undefined ? effectIndex : undefined;
+    const settingsPath = `/settings${isEffect ? '/effect' : ''}`;
     // The setting specs (with current values) as data; the inputs are rendered from them.
     // This used to keep the rendered JSX elements, closures included, in state.
     const [specs,         setSpecs]         = useState(null);
@@ -229,7 +234,7 @@ const ConfigDialog = ({ heading, effectIndex, open, setOpen, saveCallback }) => 
     }, []);
 
     useEffect(() => {
-        const query = effectIndex !== undefined ? { effectIndex } : undefined;
+        const query = effectTarget(effectId, targetIndex);
         const ctrl = new AbortController();
         const init = { signal: ctrl.signal };
 
@@ -240,12 +245,12 @@ const ConfigDialog = ({ heading, effectIndex, open, setOpen, saveCallback }) => 
             .catch(err => { if (err.name !== 'AbortError') setLoadError(true); });
 
         return () => ctrl.abort();   // the dialog closed or switched effect before the load finished
-    }, [effectIndex, settingsPath]);
+    }, [effectId, targetIndex, settingsPath]);
 
     // Device settings the firmware can validate (spec.hasValidation; currently brightness and
     // power limit). They go through /settings/validated so a bad value is rejected with a
     // message, instead of being set unchecked by /settings.
-    const validatedNames = new Set(effectIndex === undefined && specs ? specs.filter(s => s.hasValidation).map(s => s.name) : []);
+    const validatedNames = new Set(!isEffect && specs ? specs.filter(s => s.hasValidation).map(s => s.name) : []);
 
     if (!open) return null;
 
@@ -261,8 +266,8 @@ const ConfigDialog = ({ heading, effectIndex, open, setOpen, saveCallback }) => 
                 await post('/settings/validated', { [name]: saveData[name] });
                 delete plain[name];
             }
-            if (Object.keys(plain).length > 0 || effectIndex !== undefined)
-                await post(settingsPath, { effectIndex, ...plain });
+            if (Object.keys(plain).length > 0 || isEffect)
+                await post(settingsPath, { ...effectTarget(effectId, targetIndex), ...plain });
         } catch (err) {
             setSaveError(`Could not save: ${err.message}`);
             return false;
@@ -278,7 +283,7 @@ const ConfigDialog = ({ heading, effectIndex, open, setOpen, saveCallback }) => 
     };
 
     // A reboot only matters for device settings; effect settings apply immediately
-    const isDeviceSettings = effectIndex === undefined;
+    const isDeviceSettings = !isEffect;
 
     return (
         <Modal title={`${heading} Configuration`} onClose={() => setOpen(false)} error={saveError} footer={<>

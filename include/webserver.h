@@ -178,7 +178,10 @@ class CWebServer
     // Parses a zero-based effect index parameter and checks it against the effect list. On failure
     // it sends 400 (missing or not a whole number) or 404 (no such effect) and returns nullopt.
     // Call with the effects lock held, so the index stays valid until it is used.
-    static std::optional<size_t> RequireEffectIndex(AsyncWebServerRequest * pRequest, const char * paramName, bool post = true);
+    // Resolves the effect a request names, by instance id (idParamName, preferred) or by index (paramName).
+    // Sends the 400/404 response itself and returns nullopt on failure. Callers hold the effects lock.
+    static std::optional<size_t> RequireEffectIndex(AsyncWebServerRequest * pRequest, const char * paramName, bool post = true,
+                                                    const char * idParamName = "effectId");
     static bool CheckAndGetSettingsEffect(AsyncWebServerRequest * pRequest, std::shared_ptr<LEDStripEffect> & effect, bool post = false);
     static void SendEffectSettingsResponse(AsyncWebServerRequest * pRequest, std::shared_ptr<LEDStripEffect> & effect);
     static bool ApplyEffectSettings(AsyncWebServerRequest * pRequest, std::shared_ptr<LEDStripEffect> & effect);
