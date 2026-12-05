@@ -10,7 +10,7 @@ This project grew out of [Dave Plummer's NightDriverStrip](https://github.com/Pl
 it exists because of him. [See the thank-you below.](#thank-you-dave)
 
 - [What's in it](#whats-in-it)
-- [Quick start](#quick-start)
+- [Build, deploy and run locally](#build-deploy-and-run-locally)
 - [Everyday commands](#everyday-commands)
 - [My board](#my-board)
 - [How the repository is organized](#how-the-repository-is-organized)
@@ -35,19 +35,65 @@ it exists because of him. [See the thank-you below.](#thank-you-dave)
 - **Backups.** A settings export/restore over the network, and full flash dumps over USB.
 - **Snow**, the one effect written here: falling flakes in pale ice-blue.
 
-## Quick start
+## Build, deploy and run locally
 
-On a Mac:
+### What you need
+
+On a Mac with [Homebrew](https://brew.sh):
 
 ```bash
-brew install platformio node gh                  # build tool, web UI tooling, GitHub CLI
-cp include/secrets.example.h include/secrets.h   # then put your Wi-Fi name and password in it
-make doctor                                      # checks tools, the board, git, backups and CI
-make ota                                         # build firmware + web UI and flash the board over Wi-Fi
+brew install platformio node gh    # pio (build tool), Node 22 for the web UI, GitHub CLI (releases only)
 ```
 
-The board's first flash, or a recovery, goes over USB: `make usb`. Everything else goes over Wi-Fi. The board is
-reached as `mesmerizer.local`, so DHCP address changes don't matter.
+PlatformIO here is just the `pio` command line tool; `make` wraps it. The first build downloads the pinned ESP32
+platform, toolchain and libraries into `~/.platformio` and `.pio/`, which takes a few minutes. The VS Code PlatformIO
+extension isn't used. For code completion, run `make ide` (writes `compile_commands.json`) and use clangd.
+
+### First-time setup
+
+```bash
+git clone https://github.com/todddube/NightDriverStrip.git
+cd NightDriverStrip
+cp include/secrets.example.h include/secrets.h   # put your Wi-Fi name and password in it (git-ignored)
+make doctor                                      # checks tools, config, the board, git, backups and CI
+```
+
+### Build
+
+```bash
+make build      # = pio run -e mesmerizer
+```
+
+One build makes everything: `tools/build/bake_site.py` runs `npm install` and `npm run build` in `site/`, and the web
+UI is embedded in the firmware image. There is no separate filesystem upload. Output lands in `.pio/build/mesmerizer/`
+(`firmware.bin`, and `merged_image.bin` for a full USB flash). `make check` runs the whole pre-commit gate: dependency
+guard, lint, UI tests and the firmware build.
+
+### Deploy to the board
+
+| How | Command | When |
+|---|---|---|
+| USB serial | `make usb` | The very first flash, or a board that won't boot. Then `make monitor` for the serial log |
+| Wi-Fi (OTA) | `make ota` | Everyday updates. Uploads to `mesmerizer.local`; settings and Wi-Fi are kept |
+| A published release, no build | `make ota-release TAG=v2026.12.05` | Downloads a [GitHub Release](https://github.com/todddube/NightDriverStrip/releases), checks its SHA-256, flashes it over Wi-Fi |
+
+Take a settings backup first (`make backup-device`; see [docs/BACKUP.md](docs/BACKUP.md)). The board is reached as
+`mesmerizer.local`, so DHCP address changes don't matter. To use an IP address or another board, copy
+`devices.example.ini` to `devices.local.ini` (git-ignored) and set `upload_port` there.
+
+### Run the web UI locally
+
+```bash
+make ui         # = cd site && npm start
+```
+
+That serves the UI with live reload at <http://localhost:9000>, talking to the real board. To point it at another
+address, copy `site/.env.example` to `site/.env.local` and set `VITE_DEVICE_IP`. The dev page also has a Deploy card that
+builds and uploads the firmware for you. UI-only commands: `make ui-build`, `make lint`, `make test`; more in
+[site/README.md](site/README.md).
+
+Once the board is running, its own UI is at <http://mesmerizer.local>, and `make status` and `make effects` show what
+it is doing from the terminal.
 
 ## Everyday commands
 
@@ -67,9 +113,6 @@ Run `make` to see them all.
 | Recover a board that won't boot (USB) | `make flash-restore IMAGE=…`, or `make recover IMAGE=…-full.bin` |
 | Watch the serial log (USB) | `make monitor` |
 | Measure performance per effect | `python3 tools/bench.py` |
-
-PlatformIO is only the command line build tool underneath `make`; the VS Code PlatformIO extension isn't needed. For
-code completion in an editor, run `make ide` and use clangd.
 
 ## My board
 
