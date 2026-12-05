@@ -433,7 +433,7 @@ As built, this is a `Makefile` (run `make` to list tasks), not a `justfile`. The
 | U14 | ✔ Modals: no `role="dialog"`, no Esc, no focus trap; errors are only a dot on the bell icon | grep, `notifications.jsx:12` | P2 | S |
 | U15 | ✔ Bundle is 152/44 KB and ships the dev pipeline | `dist/index.js.gz` | P2 | S |
 | U16 | ✔ Arrays form-encoded as `"1,2,3"`, but the firmware expects JSON (dormant) | `api/device.js:19`, `ledstripeffect.cpp:496` | P2 | S |
-| U17 | Tests cover only `categories` (4 tests) (2026-12-05: 14 tests: categories, time, form, effectRef) | `npm test` | P1 | M |
+| U17 | Tests cover only `categories` (4 tests) (2026-12-05: 20 tests: categories, time, form, effectRef, storage) | `npm test` | P1 | M |
 | U18 | ✔ `/__dev/*` accepts a cross-site POST while `npm start` runs | `vite.config.mjs` | P3 | S |
 | U19 | ✔ Notification state mutated in place; time formatting plurals | `home.jsx:77-80`, `util/time.js:13` | P3 | S |
 
