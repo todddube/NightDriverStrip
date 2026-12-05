@@ -294,7 +294,8 @@ class ColorFillEffect : public EffectWithId<ColorFillEffect>
 
 // SplashLogoEffect
 //
-// Displays the NightDriver logo on the screen with build date and repo info
+// Shown for 10 s at power-on: the NightDriver logo, a ticker scrolling this project's GitHub home and a thank-you to
+// Dave Plummer (whose NightDriverStrip this grew out of), and the firmware build date.
 
 extern const uint8_t logo_start[] asm("_binary_assets_bmp_lowreslogo_jpg_start");
 extern const uint8_t logo_end[]   asm("_binary_assets_bmp_lowreslogo_jpg_end");
@@ -305,6 +306,10 @@ class SplashLogoEffect : public EffectWithId<SplashLogoEffect>
   private:
 
     EmbeddedFile logo;
+    unsigned long startMs = 0;
+
+    static constexpr const char * kTicker = "github.com/todddube/NightDriverStrip  -  Thank you, Dave Plummer!";
+    static constexpr int kTickerPixelsPerSecond = 48;     // whole message fits in the 10 s splash
 
   public:
 
@@ -332,8 +337,16 @@ class SplashLogoEffect : public EffectWithId<SplashLogoEffect>
         return false;
     }
 
+    void Start() override
+    {
+        startMs = millis();
+    }
+
     void Draw() override
     {
+        if (startMs == 0)
+            startMs = millis();
+
         static const int fontW = 5;
         static const int fontH = 7;
         static const int textRows = fontH * 2 + 2;   // two text lines + padding
@@ -351,11 +364,13 @@ class SplashLogoEffect : public EffectWithId<SplashLogoEffect>
         g()->setFont(&Apple5x7);
         g()->setTextWrap(false);
 
-        // Repo URL (upper text line)
+        // Ticker (upper text line): scrolls in from the right edge, once, then repeats if time is left
+        const int tickerWidth = strlen(kTicker) * (fontW + 1);
+        const int travelled   = (millis() - startMs) * kTickerPixelsPerSecond / 1000;
+        const int tickerX     = MATRIX_WIDTH - travelled % (tickerWidth + MATRIX_WIDTH);
         g()->setTextColor(GFXBase::to16bit(CRGB(120, 120, 200)));
-        g()->setCursor(0, MATRIX_HEIGHT - fontH - 1);
-        // g()->print("PlummersSoftwareLLC");
-        g()->print("Todd Dube");
+        g()->setCursor(tickerX, MATRIX_HEIGHT - fontH - 1);
+        g()->print(kTicker);
 
         // Build date centered (bottom text line)
         const char * buildDate = __DATE__;
