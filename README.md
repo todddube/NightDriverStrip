@@ -152,7 +152,7 @@ Run `make` to see them all.
 | Display | 64×32 HUB75 RGB matrix, 2048 LEDs |
 | Audio | On-board microphone, VU meter |
 | Address | <http://mesmerizer.local> (mDNS; the DHCP address moves) |
-| Settings | ZIP 23059, `America/New_York`, 12-hour clock, °F, 4.5 W power limit, a new effect every 60 s |
+| Settings | ZIP 0xxxx (kept private; set on the device), `America/New_York`, 12-hour clock, °F, 4.5 W power limit, a new effect every 60 s |
 | Typical load | 20–60 fps depending on the effect, about 95 KB heap free |
 
 Another physical board can get its own section in a git-ignored `devices.local.ini` (see `devices.example.ini`).

@@ -61,7 +61,7 @@ override `upload_port` in a git-ignored `devices.local.ini` and `VITE_DEVICE_IP`
 
 | Env | Display | Notes |
 |-----|---------|-------|
-| `mesmerizer` | HUB75 64×32 (2048 LEDs) | ESP32-D0WD-V3, 8 MB flash, 4 MB PSRAM, on-board mic. ZIP 23059, `America/New_York` |
+| `mesmerizer` | HUB75 64×32 (2048 LEDs) | ESP32-D0WD-V3, 8 MB flash, 4 MB PSRAM, on-board mic. ZIP 0xxxx (private: never commit the real one; it is set on the device), `America/New_York` |
 | `mesmerizer_usb` | same | Same firmware, `esptool` serial upload (auto-detected port) for first flash / recovery |
 
 New boards: add a committed env if it's a new hardware type, or a `*.local.ini` env if it's another physical Mesmerizer.
