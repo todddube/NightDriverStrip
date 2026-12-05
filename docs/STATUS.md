@@ -10,6 +10,8 @@ Background: [PLAN.md](PLAN.md) (full review + phases), [OWNER_TODO.md](OWNER_TOD
 ## Where we are
 
 **2026-12-05:**
+- **README gallery** (`dc79fe36`): 16 LED clips recorded from `/ws/frames` (`assets/gallery/`, refresh with
+  `tools/gallery/`), an animated effect-card strip and fresh light/dark screenshots of build 16227d3c.
 - **Splash 20 s** (`16227d3c`): flashed over Wi-Fi 2026-12-05 ~13:57 (build `Dec 05 2026 13:54:24`); settings
   identical to the backup taken just before. Seeing the new splash needs a power cycle or reboot (owner check).
 - **Cleanup (afternoon):** the repo moved to `~/Github/NightDriverStrip`. Cleared the stale local PlatformIO state (an
