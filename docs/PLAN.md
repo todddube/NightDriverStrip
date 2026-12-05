@@ -221,11 +221,13 @@ against the board, with device writes intercepted.
    - Today these are spread across about 582 `#if` lines (117 of them in `globals.h`).
    - Then delete the code that never compiles for you: `src/amoled` and `include/amoled` (~3k lines), `screen*` (~1.3k), `ws281xgfx`, the HEXAGON/M5/TFT branches in `main.cpp:474-513`, and the strip effects you don't use (about 4k of the 6k lines in `include/effects/strip/`).
 2. **Effect metadata from the firmware.** *(Stable identity done 2026-12-05: `/effects` returns `id` and `fi`, every
-   effect endpoint accepts `effectId`, and the UI keys cards and the settings dialog on it. Still to do: `category`,
-   `audioReactive`, `needsWifi`.)*
+   effect endpoint accepts `effectId`, and the UI keys cards and the settings dialog on it. Deferred: `category`,
+   `audioReactive`, `needsWifi`. The UI's keyword categories work, and choosing a category for each of 62 effects is
+   the owner's call; see OWNER_TODO.md.)*
    - Register each effect with `key`, `category`, `audioReactive` and `needsWifi`, and return them from `GET /effects`.
    - That replaces the guessing in `site/src/util/categories.js`, and gives the UI a stable identity to key on instead of indices.
-3. **Settings schema endpoint.**
+3. **Settings schema endpoint.** *(Done in substance by 2026-12-05: `/settings/specs` and `/settings/effect/specs` drive one
+   generic form in `ConfigDialog`, `hasValidation` fields go through `/settings/validated`, arrays are JSON-encoded.)*
    - `SettingSpec` already exists. Expose `/settings/schema` and drive one generic settings form from it.
    - Route `hasValidation` fields to `/settings/validated`; the UI never uses it today (`configDialog.jsx:255`).
    - JSON-encode arrays (`api/device.js:19`).
@@ -394,18 +396,18 @@ As built, this is a `Makefile` (run `make` to list tasks), not a `justfile`. The
 | F3 | ✔ Fader integer division gives 0 for the first and last 2 s | `effectmanager.cpp:1024,1028` | P1 | S |
 | F4 | ✔ Any change to the effect set wipes all saved effect config (hash gate) | `effects.cpp:584`, `effectmanager.cpp:166-173` | P1 | M |
 | F5 | ✔ Non-atomic config writes (remove, then write) | `jsonserializer.cpp:213`, `effectmanager.cpp:505-512` | P1 | S |
-| F6 | Network effects race on `String`s, and allocate per frame | `PatternWeather.h:394,647,662`, `PatternStocks.h:243` | P1 | S |
-| F7 | Mutating endpoints return 200 on failure | `webserver.cpp:386-411,610-617` | P1 | S |
-| F8 | Ring-buffer wrap bug drops incoming frames | `ledbuffer.cpp:186-197` | P2 | S |
-| F9 | Short-packet underflow; unlocked buffer peek | `network.cpp:612-618`, `drawing.cpp:186` | P2 | S |
-| F10 | Palette `fromJson` has no bounds check | `jsonserializer.cpp:139` | P2 | S |
+| F6 | ✔ Network effects race on `String`s, and allocate per frame | `PatternWeather.h:394,647,662`, `PatternStocks.h:243` | P1 | S |
+| F7 | ✔ Mutating endpoints return 200 on failure | `webserver.cpp:386-411,610-617` | P1 | S |
+| F8 | ✔ Ring-buffer wrap bug drops incoming frames | `ledbuffer.cpp:186-197` | P2 | S |
+| F9 | ✔ Short-packet underflow; unlocked buffer peek | `network.cpp:612-618`, `drawing.cpp:186` | P2 | S |
+| F10 | ✔ Palette `fromJson` has no bounds check | `jsonserializer.cpp:139` | P2 | S |
 | F11 | ✔ Logging blocks on `Serial.flush()` under a mutex, including on the draw task (2026-12-05: flush is outside the mutex now; at the default level the board logs one ~300-char status line every 5 s from the main loop, ~26 ms of flush off the draw path. Not worth a compile-time level) | `console.cpp:170`, `taskmgr.cpp:222` | P2 | S |
-| F12 | `delay(3000)` inside an async_tcp callback | `webserver.cpp:779,798` | P2 | S |
+| F12 | ✔ `delay(3000)` inside an async_tcp callback | `webserver.cpp:779,798` | P2 | S |
 | F13 | Unauthenticated telnet CLI (`cat` exposes API keys, `reboot`, `clearsettings`) | `debug_cli.cpp:559-561` | P2 | S |
-| F14 | Flash wear: `current.cfg` written on every rotation and every boot | `effectmanager.cpp:497`, `main.cpp:609` | P3 | S |
-| F15 | Missing return / UB in `CalcDelayUntilNextFrame` (dormant path) | `drawing.cpp:160-209` | P3 | S |
+| F14 | Flash wear: `current.cfg` written on every rotation and every boot (2026-12-05: won't fix. ~1,440 tiny writes a day at the default 60 s interval, wear-levelled across SPIFFS, and it is what lets a reboot resume on the same effect) | `effectmanager.cpp:497`, `main.cpp:609` | P3 | S |
+| F15 | ✔ Missing return / UB in `CalcDelayUntilNextFrame` (dormant path) | `drawing.cpp:160-209` | P3 | S |
 | F16 | Unchecked `leds[XY()]` (40 uses); safe at 64×32 by construction, fragile if the size changes | `gfxbase.h:266` | P3 | S |
-| F17 | About 11k lines never compiled for the Mesmerizer; 582 `#if` lines | §3 Phase 3 | P2 | M |
+| F17 | About 11k lines never compiled for the Mesmerizer; 582 `#if` lines (2026-12-05: mostly done: display subsystem, other projects' effect lists, ws281x/M5/TTGO/ELECROW/HEXAGON branches, all proven unchanged; FAN_SIZE and audio-serial remain, they are features) | §3 Phase 3 | P2 | M |
 
 ### Web UI
 | # | Finding | Evidence | Sev | Eff |
@@ -413,22 +415,22 @@ As built, this is a `Makefile` (run `make` to list tasks), not a `justfile`. The
 | U1 | ✔ Preview WS leaks if closed while connecting; tight reconnect loop | `previewDialog.jsx:15-17` | P0 | S |
 | U2 | ✔ Version banner always says mismatch (script order); `IS_DEVICE` only matches `192.168.*` | `platformio.ini:344-345`, `DevBanner.jsx:15,89` | P0 | S |
 | U3 | ✔ Empty interval saves 0 (pins the effect); every blur writes flash | `EffectToolbar.jsx:29`, `useEffectActions.js:30` | P0 | S |
-| U4 | Countdown can freeze; WS messages carry no remaining time | `countdown.jsx:11,18`, `effectsContext.jsx:70` | P1 | S |
+| U4 | ✔ Countdown can freeze; WS messages carry no remaining time | `countdown.jsx:11,18`, `effectsContext.jsx:70` | P1 | S |
 | U5 | ✔ Index-based identity: another tab's reorder can retarget an open settings dialog (fixed 2026-12-05: `id` + `effectId`) | `designer.jsx:42`, `configDialog.jsx:246,255` | P1 | M |
-| U6 | No confirmation on destructive resets | `home.jsx:194-201` | P1 | S |
-| U7 | `hasValidation` and `/settings/validated` unused | `configDialog.jsx:255` | P1 | S |
-| U8 | No responsive layout; gear button is hover-only (unusable on touch) | `styles.css:275-279` | P1 | M |
-| U9 | WS never falls back to polling and never surfaces errors | `effectsContext.jsx:43-48,91-95` | P2 | S |
+| U6 | ✔ No confirmation on destructive resets | `home.jsx:194-201` | P1 | S |
+| U7 | ✔ `hasValidation` and `/settings/validated` unused | `configDialog.jsx:255` | P1 | S |
+| U8 | ✔ No responsive layout; gear button is hover-only (unusable on touch) | `styles.css:275-279` | P1 | M |
+| U9 | ✔ WS never falls back to polling and never surfaces errors | `effectsContext.jsx:43-48,91-95` | P2 | S |
 | U10 | ✔ One slow client makes every client miss WS updates (fixed 2026-12-05: effect events always sent; frames skip only for the full client) | `websocketserver.h:88-106` | P2 | S |
-| U11 | Hidden tabs keep polling stats | `stats.jsx:24-33` | P2 | S |
-| U12 | Preview re-creates the rAF loop and allocates per tick | `previewDialog.jsx:28`, `canvasHook.jsx:24` | P2 | S |
-| U13 | `ConfigDialog` stores JSX in state; two lint warnings are real bugs | `configDialog.jsx:59,70,239` | P2 | M |
-| U14 | Modals: no `role="dialog"`, no Esc, no focus trap; errors are only a dot on the bell icon | grep, `notifications.jsx:12` | P2 | S |
-| U15 | Bundle is 152/44 KB and ships the dev pipeline | `dist/index.js.gz` | P2 | S |
-| U16 | Arrays form-encoded as `"1,2,3"`, but the firmware expects JSON (dormant) | `api/device.js:19`, `ledstripeffect.cpp:496` | P2 | S |
-| U17 | Tests cover only `categories` (4 tests) | `npm test` | P1 | M |
-| U18 | `/__dev/*` accepts a cross-site POST while `npm start` runs | `vite.config.mjs` | P3 | S |
-| U19 | Notification state mutated in place; time formatting plurals | `home.jsx:77-80`, `util/time.js:13` | P3 | S |
+| U11 | ✔ Hidden tabs keep polling stats | `stats.jsx:24-33` | P2 | S |
+| U12 | ✔ Preview re-creates the rAF loop and allocates per tick | `previewDialog.jsx:28`, `canvasHook.jsx:24` | P2 | S |
+| U13 | ✔ `ConfigDialog` stores JSX in state; two lint warnings are real bugs | `configDialog.jsx:59,70,239` | P2 | M |
+| U14 | ✔ Modals: no `role="dialog"`, no Esc, no focus trap; errors are only a dot on the bell icon | grep, `notifications.jsx:12` | P2 | S |
+| U15 | ✔ Bundle is 152/44 KB and ships the dev pipeline | `dist/index.js.gz` | P2 | S |
+| U16 | ✔ Arrays form-encoded as `"1,2,3"`, but the firmware expects JSON (dormant) | `api/device.js:19`, `ledstripeffect.cpp:496` | P2 | S |
+| U17 | Tests cover only `categories` (4 tests) (2026-12-05: 14 tests: categories, time, form, effectRef) | `npm test` | P1 | M |
+| U18 | ✔ `/__dev/*` accepts a cross-site POST while `npm start` runs | `vite.config.mjs` | P3 | S |
+| U19 | ✔ Notification state mutated in place; time formatting plurals | `home.jsx:77-80`, `util/time.js:13` | P3 | S |
 
 ### Build, tooling, CI
 | # | Finding | Evidence | Sev | Eff |
@@ -436,13 +438,13 @@ As built, this is a `Makefile` (run `make` to list tasks), not a `justfile`. The
 | B1 | ✔ Repo in iCloud; 341 duplicates in `.pio`, 11 GB synced | `find .pio -name '* 2.*'` | P0 | S |
 | B2 | ✔ FastLED floats onto a build-breaking version | `platformio.ini:53` vs upstream `:58` | P0 | S |
 | B3 | ✔ CI has never run in the fork | `gh run list` | P1 | S |
-| B4 | 50 envs, 3 platform versions, floating `^` and git-HEAD deps | `platformio.ini` | P1 | M |
-| B5 | `build_timestamp.h` tracked, written twice, and generated after `bake_site` | `bake_site.py:~64`, `platformio.ini:344` | P1 | S |
-| B6 | `bake_site.py` rebuilds the UI on every `pio run`; uses `exit()` and relies on cwd | `tools/bake_site.py` | P2 | S |
-| B7 | `build_cache` (8.8 GB) lives inside the repo | `platformio.ini` `[platformio]` | P2 | S |
-| B8 | `install_intelhex.py` runs `pip install` during the build | `platformio.ini:343` | P3 | S |
-| B9 | `-DMESMERIZER=1` duplicated; empty `[remote_flags]`; `upload_speed` is a no-op under espota | `platformio.ini:883` | P3 | S |
-| B10 | Dead tooling, web installer, 3D models, samples | §3 Phase 1 #5 | P3 | S |
+| B4 | ✔ 50 envs, 3 platform versions, floating `^` and git-HEAD deps | `platformio.ini` | P1 | M |
+| B5 | ✔ `build_timestamp.h` tracked, written twice, and generated after `bake_site` | `bake_site.py:~64`, `platformio.ini:344` | P1 | S |
+| B6 | `bake_site.py` rebuilds the UI on every `pio run`; uses `exit()` and relies on cwd (2026-12-05: resolved. The rebuild is intentional, the UI carries the firmware build time; `exit()`/cwd fixed) | `tools/bake_site.py` | P2 | S |
+| B7 | ✔ `build_cache` (8.8 GB) lives inside the repo | `platformio.ini` `[platformio]` | P2 | S |
+| B8 | `install_intelhex.py` runs `pip install` during the build (2026-12-05: kept on purpose. esptool's merge_bin needs intelhex; the script only installs it when the import fails) | `platformio.ini:343` | P3 | S |
+| B9 | ✔ `-DMESMERIZER=1` duplicated; empty `[remote_flags]`; `upload_speed` is a no-op under espota | `platformio.ini:883` | P3 | S |
+| B10 | ✔ Dead tooling, web installer, 3D models, samples | §3 Phase 1 #5 | P3 | S |
 
 ---
 

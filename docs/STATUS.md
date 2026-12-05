@@ -93,13 +93,13 @@ automated checks passed (step 4); the visual and interactive checks are left to 
    - "Reboot Device" restarts cleanly and resumes on the same effect.
    - If anything is off: `make monitor` for logs, `make restore-device … APPLY=1` for settings, `make flash-restore` for
      a full rollback.
-5. **After the board test passes**, resume Phase 3:
-   - Firmware effect metadata (category, stable key) in `GET /effects`, then switch the UI from index keys to IDs
-     (review item U5).
-   - Board-profile header and the remaining per-board branches in `main.cpp`/`globals.h`. Prove each removal with
-     `tools/macro_snapshot.py` (macro + disassembly diff).
-   - Phase 2 leftovers that need measurement: compile-time log level, matrix calc CPU %, serialization stall on save.
-     (Done 2026-12-05: PSRAM errata flag dropped, mDNS AAAA stall fixed.)
+5. **Phase 3, resumed 2026-12-05.** Done: stable effect ids (U5, `a80b6d44`), per-client WebSockets (U10, `9807e330`),
+   dead per-board branches, PSRAM flag, mDNS. PLAN.md §7 now marks every finished review item.
+   Left:
+   - Board-profile header (`include/board/mesmerizer.h`, constexpr pins/sizes/cores). Prove with `macro_snapshot.py`.
+   - Serialization stall on save (measure first: does the draw loop hitch when `effects.cfg` is written?).
+   - Phase 4: a native unit-test env for the persistence merge and the ring buffer.
+   - Waiting on the owner: matrix calc CPU vs. the 60 Hz refresh, and firmware effect categories (OWNER_TODO.md).
 6. **Owner decisions still open** (OWNER_TODO.md): keep or drop the IR remote, incoming-frames socket, ColorData server,
    telnet console, Improv, and the network effects.
 

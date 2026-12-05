@@ -3,7 +3,7 @@
 Things that need the owner: GitHub settings, hardware, local machine setup, or decisions.
 Everything else is tracked in [PLAN.md](PLAN.md). Tick items off here when done.
 
-_Last updated 2026-12-04._
+_Last updated 2026-12-05._
 
 ## Now
 
@@ -43,6 +43,16 @@ you use?
 | Telnet debug console (port 23) | Unauthenticated `cat`/`reboot`/`clearsettings` on the LAN | Keep, flagged as a risk |
 | Improv serial | Wi-Fi setup over USB serial from a browser | Keep |
 | Stocks / Subscribers / Weather effects | Network effects (Weather needs an OpenWeather key) | Keep |
+
+## Decisions added 2026-12-05
+
+- [ ] **Panel refresh vs. CPU.** The panel refreshes at **60 Hz**; the config asks for 180, but SmartMatrix lowers it to
+      fit its calculation budget (`setMaxCalculationCpuPercentage(95)`, `hub75gfx.cpp`). Does it flicker to your eye or
+      on camera? If not, nothing to do. If you'd rather have CPU back, the calc budget can go down (refresh drops); if
+      you'd rather have less flicker, `MATRIX_CALC_DIVIDER` can be tried. Either needs your eyes on the panel.
+- [ ] **Effect categories.** The web UI groups effects by keywords in their names (`site/src/util/categories.js`).
+      The plan was to have the firmware report a category per effect. Only worth doing if you want to choose the
+      groups yourself; otherwise the keyword grouping stays.
 
 ## Optional
 
