@@ -11,8 +11,8 @@ served from the device. The primary target is the author's **Mesmerizer** (64×3
 (mDNS; the DHCP address changes, it was `192.168.4.24` on 2026-12-04).
 
 Related docs: `README.md` (overview, board, roadmap), `docs/PLAN.md` (whole-repo review and phased plan), `docs/REST_API.md` (device HTTP/WebSocket API),
-`docs/CODEBASE_INTRO.md` (architecture tour), `docs/CONTRIBUTING.md` (original C++ style rules), `docs/archive/REVIEW.md` (UI review
-history), `docs/archive/ORIGINAL_README.md` (Dave's original README: feature defines, JSON persistence notes, etc.),
+`docs/CODEBASE_INTRO.md` (architecture tour), `docs/CODE_STYLE.md` (code style), `docs/archive/` (history: Dave's original README and
+contributing guide, the earlier UI review log),
 `docs/BACKUP.md` (backup layers and restore; take `make backup-device`, and `make flash-dump` when on USB, before
 flashing), `docs/OWNER_TODO.md` (items that need the owner: GitHub settings, flashing, decisions; add to it rather than burying them in chat).
 
@@ -197,7 +197,7 @@ sort (toolbar sort button) and not while grouped by category.
 ## Conventions
 
 - OTA password is opt-in: `-DOTA_PASSWORD=\"x\"` in build flags + `upload_flags = --auth=x`. Off by default.
-- C++: follow `docs/CONTRIBUTING.md` — match the style of the file/class you're in; keep changes small; no new template cleverness.
+- C++: follow `docs/CODE_STYLE.md` (Dave's rules: match the style of the function/class/file; keep changes small; no template cleverness).
 - Don't commit `include/secrets.h` or `site/dist`.
 - Run `git diff --stat -- site/package.json site/package-lock.json` before committing: an external `npm audit fix --force` has twice downgraded `eslint` to ^4 (see docs/archive/REVIEW.md).
 - After changing firmware, build `pio run -e mesmerizer`; after changing UI, at minimum `cd site && npm run build`.
