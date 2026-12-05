@@ -46,6 +46,11 @@ pio device monitor -e mesmerizer           # serial monitor
 pio run -e mesmerizer -t compiledb        # compile_commands.json for clangd (skips the UI build)
 ```
 
+Releases: `make publish VERSION=vYYYY.MM.DD` runs `.github/workflows/release.yml` on GitHub. It builds without Wi-Fi
+credentials and publishes `nightdriverstrip-mesmerizer-<tag>-{ota,full,bootloader,partitions}.bin` + `SHA256SUMS`.
+`make ota-release TAG=…` flashes one over Wi-Fi. CI (`CI.yml`) runs on every non-docs push to `main`. Always pass
+`-R todddube/NightDriverStrip` to `gh` (while the repo is still a GitHub fork, gh may default to the parent).
+
 Build is validated by `pio run`, not the IDE. The local clang IDE shows false-positive errors
 (undeclared identifiers, missing includes) because it lacks the ESP32/Arduino include paths — ignore them.
 

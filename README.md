@@ -60,7 +60,10 @@ Everyday tasks are in the `Makefile`; run `make` to list them. They wrap the `pi
 | Web UI dev server against the live board | `make ui`, then open http://localhost:9000. Set `VITE_DEVICE_IP` in `site/.env.local` to use another board |
 | Pre-commit gate | `make check` (dependency drift guard, lint, tests, firmware build) |
 | Board status / effect list | `make status`, `make effects`, or see [docs/REST_API.md](docs/REST_API.md) |
-| Keep a known-good image | `make release`, which copies `firmware.bin` and `merged_image.bin` to `releases/<tag>/` (git-ignored) |
+| Check everything at once | `make doctor` (tools, board firmware, git, backups, CI) |
+| Publish a version | `make publish` (GitHub builds it and attaches flashable images to a [Release](https://github.com/todddube/NightDriverStrip/releases)) |
+| Install a published version | `make ota-release TAG=v2026.12.05` (over Wi-Fi, no local build; keeps settings) |
+| Keep a local known-good image | `make release`, which copies `firmware.bin` and `merged_image.bin` to `releases/<tag>/` (git-ignored) |
 | Bricked board | `make recover IMAGE=releases/<tag>/merged_image.bin` (USB, erases all flash) |
 | IDE support | `make ide` writes `compile_commands.json` for clangd |
 

@@ -6,7 +6,7 @@ There are four layers. Use the highest one you have for the situation.
 |---|---|---|---|
 | **1. Raw flash dump** | *Everything*, bit for bit: bootloader, partition table, running firmware, NVS (Wi-Fi credentials), SPIFFS (`effects.cfg`, `current.cfg`, `device.cfg`) | USB cable | `make flash-restore IMAGE=…` |
 | **2. Device settings export** | Device settings, effect order and enabled flags, every effect's settings, interval, current effect | Network | `make restore-device FILE=… APPLY=1` |
-| **3. Firmware image** | A flashable build of a given source version | — | `make recover IMAGE=…merged_image.bin` (USB) |
+| **3. Firmware image** | A flashable build of a given source version: **GitHub Releases** (`make publish`) or local (`make release`) | — | Wi-Fi: `make ota-release TAG=…`; USB: `make recover IMAGE=…-full.bin` |
 | **4. Git** | All source, branches and tags (GitHub, plus a local bundle file) | — | `git clone <bundle>` / `git checkout <tag>` |
 
 Backups live in `backups/<date>/` (git-ignored; the repo folder is iCloud-synced, so they are copied off the machine).
@@ -19,7 +19,8 @@ make flash-dump                    # layer 1: plug in USB first; ~1-2 min at 921
 make flash-dump PORT=/dev/cu.usbserial-XXXX   # if auto-detection picks the wrong port; the Mesmerizer's FTDI
                                               # chip shows two ports: use the second (…01). Add BAUD=230400 if
                                               # it fails with "Corrupt data" (USB hubs)
-make release                       # layer 3: images of the current build
+make publish                       # layer 3: GitHub builds HEAD and publishes a release (vYYYY.MM.DD)
+make release                       # layer 3 (local): copy the current local build's images to releases/<tag>/
 git bundle create backups/<date>/git/all.bundle --all   # layer 4, offline copy
 ```
 
@@ -29,6 +30,9 @@ git bundle create backups/<date>/git/all.bundle --all   # layer 4, offline copy
 
 - **Everything back exactly as it was (USB):** `make flash-restore IMAGE=backups/<date>/flash/mesmerizer-flash-*.bin PORT=… BAUD=230400`.
   It writes the full 8 MB dump at 0x0. Hold BOOT while connecting if auto-reset fails.
+- **Go back to a published version (no local build needed):** `make ota-release TAG=v2026.12.05` downloads the
+  release, verifies its checksums and flashes it over Wi-Fi. Settings and Wi-Fi are kept, because release images
+  carry no Wi-Fi credentials and the firmware falls back to the ones stored on the board.
 - **Firmware broke but the settings are fine:** reflash a known-good image over USB with `make usb`, or with
   `make recover IMAGE=…merged_image.bin`. Note that `recover` **erases** flash first (Wi-Fi falls back to `secrets.h`,
   effect settings reset), so follow it with layer 2.

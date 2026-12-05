@@ -17,17 +17,8 @@ _Last updated 2026-12-04._
   - Done locally already: the `upstream` remote was removed, and the docs no longer describe this as a fork.
   - Then tell Claude, who will confirm with `gh api repos/todddube/NightDriverStrip --jq .fork` (should be `false`) and
     retest CI on push (forks restrict push-triggered workflows, so this may also fix the next item).
-- [ ] **Turn on CI for pushes.** The `CI` workflow runs when started by hand (Actions → CI → *Run workflow*, or
-      `gh workflow run CI.yml -R todddube/NightDriverStrip`), but has never started on a push.
-  - Try "Leave fork network" first (above).
-  - If pushes still don't trigger it, open <https://github.com/todddube/NightDriverStrip/actions> and enable workflows
-    if a banner says they are disabled.
-  - Then check *Settings → Actions → General*: "Allow all actions" is already set.
-  - Verify with any non-docs push. The run should appear without a manual trigger.
-  - Status 2026-12-04: GitHub records the pushes (activity API) but creates no runs. Disabling and re-enabling the
-    workflow through the API did **not** help (later code pushes still started nothing), so this needs the web UI.
-  - Also on 2026-12-04: the only failed run (the Node 22 test glob) is fixed. Dependabot PR #3 (vite 8.0.16) was
-    closed as superseded (main has 8.3.5). Dependabot alerts: 0. Issues are disabled on this repo.
+- [x] **CI on push:** working. Commit `a12c7521` (2026-12-05) started CI by itself and passed. Pushes that only touch
+      `*.md` files are skipped on purpose (`paths-ignore`).
 - [x] **Bit-exact backup first (USB):** done 2026-12-04, `make flash-dump PORT=/dev/cu.usbserial-21201 BAUD=230400`
       (verified; see [BACKUP.md](BACKUP.md)).
 - [x] **Flashed** 2026-12-04 16:52 (`e7282756`, build `Dec 04 2026 16:50:03`).

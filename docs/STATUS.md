@@ -15,8 +15,12 @@ Background: [PLAN.md](PLAN.md) (full review + phases), [OWNER_TODO.md](OWNER_TOD
 - **Independent project:** the `upstream` remote was removed, and the docs no longer call this a fork. Renamed:
   `docs/FORK_PLAN.md` → `docs/PLAN.md`, `docs/UPSTREAM_README.md` → `docs/ORIGINAL_README.md`. The GitHub "Leave fork
   network" click is pending with the owner (OWNER_TODO.md).
-- **In progress / next:** GitHub-built release images (option 3) and CI on push (option 4; may be fixed by leaving the
-  fork network).
+- **Releases:** GitHub builds them now. `make publish` → <https://github.com/todddube/NightDriverStrip/releases>. The
+  first is `v2026.12.05` (`a12c7521`); `make fetch-release` downloaded it and its checksums verified. `make ota-release`
+  (flashing a release over Wi-Fi) is built but not yet run on the board.
+- **CI on push:** working (`a12c7521` started CI by itself).
+- **Next:** the owner clicks "Leave fork network" and does the visual checks. Then Phase 3 firmware (effect metadata
+  and stable IDs, board profile).
 
 **Update 2026-12-04 16:55:** the Phase 0–3 firmware (`e7282756`) is now **flashed and running** on the board. The
 automated checks passed (step 4); the visual and interactive checks are left to the owner.
@@ -64,8 +68,8 @@ automated checks passed (step 4); the visual and interactive checks are left to 
 
 ## Things to know before touching anything
 
-- **Pushes don't trigger CI.** Start it with `gh workflow run CI.yml -R todddube/NightDriverStrip --ref main` and watch
-  it with `gh run watch`. The fix needs the GitHub web UI (OWNER_TODO.md).
+- **CI runs on every non-docs push** (since 2026-12-05). To run it by hand:
+  `gh workflow run CI.yml -R todddube/NightDriverStrip`. Always pass `-R`, because gh can default to the old parent repo.
 - **mDNS stalls ~5 s on macOS.** The ESP32 never answers the AAAA query. Use `curl -4`, or Python
   `socket.gethostbyname`. The Vite dev server already resolves the name to IPv4 at startup.
 - **The repo is in iCloud-synced `~/Documents`.** Moving it is deferred by the owner. Expect occasional `" 2"` duplicate
