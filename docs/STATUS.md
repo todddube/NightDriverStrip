@@ -9,6 +9,20 @@ Background: [PLAN.md](PLAN.md) (full review + phases), [OWNER_TODO.md](OWNER_TOD
 
 ## Where we are
 
+**2026-12-05 (evening):**
+- **Dead per-board code removed** (`3ef2152c`): ws281xgfx, the M5 microphone backend, TTGO/ELECROW/HEXAGON/
+  HELMET/LANTERN branches, USE_ALL_NETWORKING (614 lines). Proven with `macro_snapshot.py` + an `nm` diff: every
+  firmware symbol is unchanged except a FastLED RMT global that ws281xgfx dragged in. Also dropped uzlib's Windows
+  binary, prebuilt `.a` and x86 asm (`028a4f13`). The PlatformIO setup itself was reviewed and is already lean.
+- **mDNS fixed** (`9350f0d2`, on the board): lookups 5.2 s → 0.18 s, HTTP by name 0.04 s (served over IPv6). The
+  station gets a link-local IPv6 address via `WiFi.enableIpV6()`. A call in the STA_CONNECTED handler alone did
+  **not** produce an address on the board (cause unknown); the address appeared once the network loop's logged
+  backstop was added too, so keep both.
+- **PSRAM errata flag dropped** (`ae7dabce`, on the board): fps unchanged, CPU 2–9 points lower, 22 KB smaller.
+- **Releases:** `make publish` now picks `vYYYY.MM.DD`, then `.2`, `.3`, … for later releases the same day.
+- The board runs build `Dec 05 2026 16:36:33` (= `ae7dabce`). Settings backup from before the flashes:
+  `backups/2026-12-05/device/device-backup-20261205-162106.json`.
+
 **2026-12-05:**
 - **README gallery** (`dc79fe36`): 16 LED clips recorded from `/ws/frames` (`assets/gallery/`, refresh with
   `tools/gallery/`), an animated effect-card strip and fresh light/dark screenshots of build 16227d3c.
@@ -42,7 +56,7 @@ Background: [PLAN.md](PLAN.md) (full review + phases), [OWNER_TODO.md](OWNER_TOD
   - Removed unused assets, five dead strip-effect headers (proven: all 14,416 firmware symbols unchanged) and `lib/`.
   - The README was rewritten with a "Thank you, Dave" section; there is a new `docs/CODE_STYLE.md`, and fresh screenshots.
 - **Effects:** the owner re-enabled Bananaman, Subs and Twister (2026-12-05), so all 62 are enabled.
-- **Next (Claude):** perf pass (PSRAM errata flag; baseline in `backups/bench/`), mDNS stall, stable effect IDs.
+- **Next (Claude):** stable effect IDs + effect metadata (U5), then the remaining perf items (log level, matrix calc CPU %).
   **Owner:** visual checks on the board.
 
 **Update 2026-12-04 16:55:** the Phase 0–3 firmware (`e7282756`) is now **flashed and running** on the board. The

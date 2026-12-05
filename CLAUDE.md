@@ -46,7 +46,7 @@ pio device monitor -e mesmerizer           # serial monitor
 pio run -e mesmerizer -t compiledb        # compile_commands.json for clangd (skips the UI build)
 ```
 
-Releases: `make publish VERSION=vYYYY.MM.DD` runs `.github/workflows/release.yml` on GitHub. It builds without Wi-Fi
+Releases: `make publish` (tag `vYYYY.MM.DD`, or `vYYYY.MM.DD.2`, `.3`, … for a later release the same day; override with `VERSION=`) runs `.github/workflows/release.yml` on GitHub. It builds without Wi-Fi
 credentials and publishes `nightdriverstrip-mesmerizer-<tag>-{ota,full,bootloader,partitions}.bin` + `SHA256SUMS`.
 `make ota-release TAG=…` flashes one over Wi-Fi. CI (`CI.yml`) runs on every non-docs push to `main`. Always pass
 `-R todddube/NightDriverStrip` to `gh` (cheap insurance against gh picking another remote).

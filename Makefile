@@ -76,12 +76,14 @@ release: build ## Copy firmware.bin + merged_image.bin to releases/$(RELEASE)/ (
 
 # ---- GitHub releases (built by .github/workflows/release.yml) --------------
 REPO    := $(shell git remote get-url origin 2>/dev/null | sed -E 's|.*github\.com[:/]||; s|\.git$$||')
-VERSION ?= v$(shell date +%Y.%m.%d)
+# Date tags: vYYYY.MM.DD, then vYYYY.MM.DD.2, .3, ... for later releases the same day (checked on GitHub).
+VERSION ?= $(shell d=v$$(date +%Y.%m.%d); t=$$d; n=1; \
+             while git ls-remote --exit-code --tags origin "refs/tags/$$t" >/dev/null 2>&1; do n=$$((n+1)); t=$$d.$$n; done; echo $$t)
 TAG     ?= $(shell gh release list -R $(REPO) -L 1 --json tagName -q '.[0].tagName' 2>/dev/null)
 PIO_PY   = $(shell $(PIO) system info --json-output | python3 -c 'import json,sys; print(json.load(sys.stdin)["python_exe"]["value"])')
 ESPOTA   = $(HOME)/.platformio/packages/framework-arduinoespressif32/tools/espota.py
 
-publish: ## Build + publish a GitHub Release of HEAD on GitHub: VERSION=vYYYY.MM.DD (default: today)
+publish: ## Build + publish a GitHub Release of HEAD on GitHub: VERSION=vYYYY.MM.DD (default: today, .2/.3 if taken)
 	@git diff --quiet && git diff --cached --quiet || { echo "Commit your changes first."; exit 1; }
 	@test "$$(git rev-parse HEAD)" = "$$(git rev-parse @{upstream})" || { echo "Push first: HEAD is not on GitHub."; exit 1; }
 	gh workflow run release.yml -R $(REPO) --ref $$(git rev-parse --abbrev-ref HEAD) -f tag=$(VERSION)
