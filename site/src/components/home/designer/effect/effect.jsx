@@ -4,13 +4,18 @@ import ConfigDialog from '../../config/configDialog';
 import { EffectsContext } from '../../../../context/effectsContext';
 import { getEffectCategory, getCategory } from '../../../../util/categories';
 
+// Small stable number from the effect's name: picks a pattern variant and a phase for its LED motif, so
+// neighbouring cards of the same category don't animate in lockstep.
+const nameSeed = name => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 9;
+
 const Effect = ({ effect, effectIndex, effectEnable, navigateTo, requestRunning, gridLayout, reorderable = false, onDragStart, onDragOver }) => {
     const { activeInterval, remainingUntil, pinnedEffect, currentEffect } = useContext(EffectsContext);
     const [progress, setProgress] = useState(0);
     const [cfgOpen, setCfgOpen] = useState(false);
     const selected = Number(effectIndex) === currentEffect;
     const category = getCategory(getEffectCategory(effect.name));
-    const hueStyle = { '--hue': category.hue };
+    const seed     = nameSeed(effect.name);
+    const hueStyle = { '--hue': category.hue, '--seed': seed };
 
     useEffect(() => {
         if (!selected || remainingUntil === null || !activeInterval) { setProgress(0); return; }
@@ -48,6 +53,10 @@ const Effect = ({ effect, effectIndex, effectEnable, navigateTo, requestRunning,
                 <button className="ec-gear icon-btn" onClick={() => setCfgOpen(true)} title="Settings" aria-label={`Settings for ${effect.name}`}>
                     <Icon name="settings" size={13} />
                 </button>
+
+                {/* A tiny LED panel showing the category's kind of light show. Static until the card is hovered;
+                    always running on the effect that's playing. Pure CSS (no per-frame JS) for 60+ cards. */}
+                <div className={`ec-led ec-led--${category.id} ec-led--v${seed % 3}`} aria-hidden="true" />
 
                 {/* Centered title + category */}
                 <div className="ec-header">

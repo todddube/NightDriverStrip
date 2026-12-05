@@ -49,11 +49,6 @@ const StatsPanel = ({ open }) => {
         { key: 'Web UI', val: `${__GIT_HASH__} · ${__UI_BUILD__}` },
         ...(flashSize > 0 ? [{ key: 'Firmware',    val: `${fmtBytes(codeSize)} / ${fmtBytes(flashSize)}` }] : []),
         ...(fsSize    > 0 ? [{ key: 'Filesystem',  val: `${fmtBytes(fsUsed)} / ${fmtBytes(fsSize)}` }] : []),
-        ...(rawData   ? [
-            { key: 'LED',    val: `${rawData.LED_FPS    ?? 0} fps` },
-            { key: 'Serial', val: `${rawData.SERIAL_FPS ?? 0} fps` },
-            { key: 'Audio',  val: `${rawData.AUDIO_FPS  ?? 0} fps` },
-        ] : []),
     ];
 
     return (
@@ -78,7 +73,7 @@ const StatsPanel = ({ open }) => {
 
             {pollError && <div className="device-error" role="status">Device unreachable — showing last values. ({pollError})</div>}
 
-            {/* CPU · Memory · Storage · FPS — combined horizontal strip */}
+            {/* System: processor, memory and frame rate (SystemMonitor) */}
             {rawData
                 ? <SystemMonitor
                     raw={rawData}

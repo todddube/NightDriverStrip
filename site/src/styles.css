@@ -251,9 +251,9 @@ hr.divider { border: none; border-top: 1px solid var(--border-lite); margin: 4px
 .effect-card.grid {
   --tile: hsl(var(--hue, 215) 85% var(--tile-l));
   position: relative; overflow: visible;
-  width: 156px; min-height: 96px;
+  width: 156px; min-height: 118px;
   display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-  padding: 14px 8px 9px;
+  padding: 12px 8px 9px;
   background:
     radial-gradient(120% 70% at 50% 0%, hsl(var(--hue, 215) 85% var(--tile-l) / 0.14), transparent 70%),
     var(--bg-card);
@@ -272,10 +272,14 @@ hr.divider { border: none; border-top: 1px solid var(--border-lite); margin: 4px
 }
 .effect-card.grid:hover::before { opacity: 1; left: 6px; right: 6px; }
 
+/* Settings gear: an inset control on the right end of the LED panel */
 .ec-gear {
-  position: absolute; top: 4px; right: 4px;
-  width: 22px; height: 22px; opacity: 0.35; transition: opacity 0.15s;
+  position: absolute; top: 12px; right: 8px; z-index: 1;
+  width: 22px; height: 22px; border-radius: 0 5px 5px 0;
+  color: #fff; background: linear-gradient(90deg, transparent, rgba(0,0,0,0.85) 35%);
+  opacity: 0.45; transition: opacity 0.15s;
 }
+.ec-gear:hover { background: linear-gradient(90deg, transparent, rgba(0,0,0,0.95) 35%); color: #fff; }
 .effect-card.grid:hover .ec-gear, .ec-gear:focus-visible { opacity: 1; }
 
 .ec-header {
@@ -366,6 +370,156 @@ hr.divider { border: none; border-top: 1px solid var(--border-lite); margin: 4px
   .modal, .modal-overlay, .splash-card, .splash-overlay { animation: none; }
 }
 
+/* ── LED motif: a 34x5 "mini panel" per grid card ───────────────────────────────
+   One element per card. ::before draws the unlit LEDs, ::after the lit ones: a
+   per-category animated pattern masked to a 4 px dot grid, so every pattern reads as
+   pixels on a panel. Paused (one still frame) until the card is hovered or playing. */
+.ec-led {
+  --dots: radial-gradient(circle at center, #000 1.25px, transparent 1.7px) 0 0 / 4px 4px;
+  --c1: hsl(var(--hue, 215) 95% 62%);
+  --c2: hsl(calc(var(--hue, 215) + 40) 95% 70%);
+  position: relative; flex-shrink: 0;
+  width: 100%; height: 22px; margin: 0 0 9px;
+  border-radius: 5px; background: #000; overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07);
+  transition: box-shadow 0.2s;
+}
+.ec-led::before, .ec-led::after {
+  content: ''; position: absolute; inset: 0;
+  -webkit-mask: var(--dots); mask: var(--dots);
+}
+.ec-led::before { background: rgba(255,255,255,0.08); }               /* unlit LEDs */
+.ec-led::after {                                                         /* lit LEDs */
+  animation-duration: 2.4s; animation-timing-function: linear; animation-iteration-count: infinite;
+  animation-play-state: paused;
+  animation-delay: calc(var(--seed, 0) * -0.31s);                       /* per-card phase */
+}
+.effect-card.grid:hover .ec-led::after,
+.effect-card.grid.active .ec-led::after { animation-play-state: running; }
+.effect-card.grid:hover .ec-led { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1), 0 0 10px hsl(var(--hue, 215) 90% 55% / 0.25); }
+.effect-card.grid.active .ec-led { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), 0 0 16px hsl(var(--hue, 215) 90% 55% / 0.45); }
+
+/* Fire & Smoke: flame tongues licking upward */
+.ec-led--fire::after {
+  background:
+    radial-gradient(50% 100% at 12% 100%, #ffe27a, #ff7a00 40%, #d81e00 70%, transparent 72%),
+    radial-gradient(50% 100% at 38% 100%, #ffe27a, #ff7a00 40%, #d81e00 70%, transparent 72%),
+    radial-gradient(50% 100% at 63% 100%, #ffe27a, #ff7a00 40%, #d81e00 70%, transparent 72%),
+    radial-gradient(50% 100% at 88% 100%, #ffe27a, #ff7a00 40%, #d81e00 70%, transparent 72%);
+  background-repeat: no-repeat; background-position: 0 100%;
+  animation-name: led-fire; animation-duration: 0.9s; animation-timing-function: steps(1);
+}
+@keyframes led-fire {
+  0%   { background-size: 100% 95%, 100% 70%, 100% 105%, 100% 80%; }
+  25%  { background-size: 100% 75%, 100% 105%, 100% 80%, 100% 100%; }
+  50%  { background-size: 100% 105%, 100% 85%, 100% 70%, 100% 90%; }
+  75%  { background-size: 100% 80%, 100% 95%, 100% 100%, 100% 70%; }
+}
+
+/* Weather: snow falling through the grid */
+.ec-led--weather::after {
+  background:
+    radial-gradient(circle, #f2fbff 1.6px, transparent 2px) 0 0 / 12px 11px,
+    radial-gradient(circle, #9fdcff 1.6px, transparent 2px) 6px 4px / 16px 15px;
+  animation-name: led-snow; animation-duration: 2.2s;
+}
+@keyframes led-snow { to { background-position: 0 22px, 6px 34px; } }
+
+/* Space: a parallax star field over a faint nebula */
+.ec-led--space::after {
+  background:
+    radial-gradient(circle, #fff 1.4px, transparent 1.9px) 0 0 / 22px 9px,
+    radial-gradient(circle, #c7a6ff 1.4px, transparent 1.9px) 9px 5px / 30px 13px,
+    radial-gradient(70% 120% at 70% 50%, hsl(265 80% 45% / 0.55), transparent 70%);
+  animation-name: led-stars; animation-duration: 4s;
+}
+@keyframes led-stars { to { background-position: -22px 0, -21px 5px, 0 0; } }
+
+/* Audio reactive: a bouncing spectrum */
+.ec-led--audio::after {
+  background:
+    linear-gradient(to top, #ff2d8a, #ffa6d2) 4% 100% / 9% 60% no-repeat,
+    linear-gradient(to top, #ff2d8a, #ffa6d2) 17% 100% / 9% 90% no-repeat,
+    linear-gradient(to top, #ff2d8a, #ffa6d2) 30% 100% / 9% 45% no-repeat,
+    linear-gradient(to top, #ff2d8a, #ffa6d2) 43% 100% / 9% 100% no-repeat,
+    linear-gradient(to top, #ff2d8a, #ffa6d2) 56% 100% / 9% 70% no-repeat,
+    linear-gradient(to top, #ff2d8a, #ffa6d2) 69% 100% / 9% 35% no-repeat,
+    linear-gradient(to top, #ff2d8a, #ffa6d2) 82% 100% / 9% 80% no-repeat,
+    linear-gradient(to top, #ff2d8a, #ffa6d2) 95% 100% / 9% 50% no-repeat;
+  animation-name: led-eq; animation-duration: 0.8s; animation-timing-function: steps(1);
+}
+@keyframes led-eq {
+  0%  { background-size: 9% 60%, 9% 90%, 9% 45%, 9% 100%, 9% 70%, 9% 35%, 9% 80%, 9% 50%; }
+  33% { background-size: 9% 95%, 9% 50%, 9% 80%, 9% 60%, 9% 100%, 9% 70%, 9% 40%, 9% 85%; }
+  66% { background-size: 9% 40%, 9% 75%, 9% 100%, 9% 35%, 9% 55%, 9% 95%, 9% 65%, 9% 30%; }
+}
+
+/* Geometric: sliding diagonal bands */
+.ec-led--geo::after {
+  background: linear-gradient(45deg, var(--c1) 25%, transparent 25% 50%, var(--c2) 50% 75%, transparent 75%) 0 0 / 16px 16px;
+  animation-name: led-bands; animation-duration: 1.6s;
+}
+@keyframes led-bands { to { background-position: 16px 0; } }
+
+/* Geometric variants: scanner bars and a marching checkerboard */
+.ec-led--geo.ec-led--v1::after {
+  background: linear-gradient(90deg, transparent 0 4px, var(--c1) 4px 8px, var(--c2) 8px 12px, transparent 12px 24px) 0 0 / 24px 100%;
+  animation-name: led-scan; animation-duration: 1.2s;
+}
+@keyframes led-scan { to { background-position: 24px 0; } }
+.ec-led--geo.ec-led--v2::after {
+  background: conic-gradient(var(--c1) 25%, transparent 0 50%, var(--c2) 0 75%, transparent 0) 0 0 / 16px 16px;
+  animation-name: led-checker; animation-duration: 2s;
+}
+@keyframes led-checker { to { background-position: 16px 16px; } }
+
+/* Particles & Flow: blobs drifting at different speeds */
+.ec-led--particle::after {
+  background:
+    radial-gradient(circle, var(--c2) 3px, transparent 6px) 0 4px / 34px 22px,
+    radial-gradient(circle, var(--c1) 4px, transparent 7px) 12px 12px / 46px 22px;
+  animation-name: led-drift; animation-duration: 3s;
+}
+@keyframes led-drift { to { background-position: 34px 4px, -34px 12px; } }
+
+/* Color & Light: a rainbow sweep */
+.ec-led--color::after {
+  background: linear-gradient(90deg, #ff3b3b, #ffb21e, #f6ff3b, #3bff7a, #3bd5ff, #6b5bff, #ff3bd5, #ff3b3b) 0 0 / 140px 100%;
+  animation-name: led-sweep; animation-duration: 3s;
+}
+@keyframes led-sweep { to { background-position: 140px 0; } }
+
+/* Classic & Retro: a chomper eating a row of pellets */
+.ec-led--classic::after {
+  background:
+    radial-gradient(circle, #ffd400 5.5px, transparent 6px) 8px 50% / 14px 14px no-repeat,
+    radial-gradient(circle, #ffe9a8 1.5px, transparent 2px) 0 50% / 12px 8px repeat-x;
+  animation-name: led-chomp; animation-duration: 1.2s;
+}
+@keyframes led-chomp { to { background-position: 8px 50%, -12px 50%; } }
+
+/* Clocks & Info: a scrolling ticker */
+.ec-led--info::after {
+  background:
+    linear-gradient(90deg, var(--c1) 0 8px, transparent 8px 12px, var(--c1) 12px 16px, transparent 16px 24px,
+                    var(--c2) 24px 36px, transparent 36px 40px, var(--c1) 40px 44px, transparent 44px 56px) 0 50% / 56px 8px repeat-x;
+  animation-name: led-ticker; animation-duration: 2.8s;
+}
+@keyframes led-ticker { to { background-position: -56px 50%; } }
+
+/* Other: a slow two-colour plasma */
+.ec-led--other::after {
+  background:
+    radial-gradient(40% 120% at 50% 50%, var(--c1), transparent 70%) 0 0 / 70px 100%,
+    radial-gradient(40% 120% at 50% 50%, var(--c2), transparent 70%) 35px 0 / 90px 100%;
+  animation-name: led-plasma; animation-duration: 4s;
+}
+@keyframes led-plasma { to { background-position: 70px 0, -55px 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ec-led::after { animation: none !important; }
+}
+
 /* List card */
 .effect-card.list {
   display: flex; align-items: center;
@@ -396,64 +550,88 @@ hr.divider { border: none; border-top: 1px solid var(--border-lite); margin: 4px
 /* ── Stats panel ── */
 .stats-panel { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
 
-/* ── System Monitor strip ── */
-.sysmon {
-  display: flex;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow: hidden;
-  background: var(--bg-card);
-  box-shadow: var(--shadow-sm);
+/* ── System section: processor, memory, frame rate ──────────────────────────── */
+.sys {
+  --sys-c0: #3fb950; --sys-c1: #58a6ff; --sys-mem: #a371f7; --sys-fps: #f0883e;
+  --ok: var(--green); --warn: #d29922; --hot: #f85149;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px;
 }
-.sysmon-col {
-  padding: 8px 10px;
-  flex: 1;
+.sys-panel {
+  display: flex; flex-direction: column; gap: 9px; min-width: 0;
+  padding: 12px 14px 10px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg-card); box-shadow: var(--shadow-sm);
 }
-.sysmon-col + .sysmon-col { border-left: 1px solid var(--border-lite); }
-.sysmon-title {
-  font-size: 10px; font-weight: 700; text-transform: uppercase;
-  letter-spacing: 1.2px; color: var(--accent); margin-bottom: 8px;
+.sys-title { margin: 0; font-size: 13px; font-weight: 700; color: var(--text); }
+
+/* Processor: one ring per core, segmented like an LED gauge */
+.sys-rings { display: flex; justify-content: space-around; gap: 8px; }
+.sys-ring { --lv: var(--ok); position: relative; display: grid; justify-items: center; gap: 4px; }
+.sys-ring--warn { --lv: var(--warn); }
+.sys-ring--hot  { --lv: var(--hot); }
+.sys-ring svg { width: 76px; height: 76px; transform: rotate(-90deg); overflow: visible; }
+.sys-ring circle { fill: none; stroke-width: 7; }
+.sys-ring-track { stroke: var(--bg-hover); }
+.sys-ring-value {
+  stroke: var(--lv);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--lv) 55%, transparent));
+  transition: stroke-dashoffset 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), stroke 0.3s;
 }
-.sysmon-row {
-  display: flex; align-items: center; gap: 7px; margin-bottom: 5px;
+.sys-ring-ticks { stroke: var(--bg-card); stroke-dasharray: 1.2 6.97; }   /* 20 segment gaps */
+.sys-ring-center { position: absolute; inset: 0 0 auto; height: 76px; display: grid; place-items: center; }
+.sys-ring-pct { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sys-ring-pct small { margin-left: 1px; font-size: 10px; font-weight: 600; color: var(--text-dim); }
+.sys-ring-caption { display: flex; flex-direction: column; align-items: center; line-height: 1.25; }
+.sys-ring-name { font-size: 12px; font-weight: 600; }
+.sys-ring-role { font-size: 11px; color: var(--text-dim); }
+
+/* Memory: each pool is a row of RAM cells; a faint cell marks the lowest free point */
+.sys-mem { --lv: var(--sys-mem); }
+.sys-mem--warn { --lv: var(--warn); }
+.sys-mem--hot  { --lv: var(--hot); }
+.sys-mem-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; font-size: 12px; }
+.sys-mem-name { font-weight: 600; }
+.sys-mem-val { font-variant-numeric: tabular-nums; }
+.sys-cells { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; }
+.sys-cells i {
+  height: 9px; border-radius: 2px; background: var(--bg-hover);
+  transition: background 0.4s ease calc(var(--i) * 15ms), box-shadow 0.4s;
 }
-.sm-lbl {
-  font-size: 10px; color: var(--text-dim); width: 46px;
-  flex-shrink: 0; font-family: ui-monospace, monospace;
+.sys-cells i.on   { background: var(--lv); box-shadow: 0 0 6px color-mix(in srgb, var(--lv) 50%, transparent); }
+.sys-cells i.peak { background: color-mix(in srgb, var(--lv) 35%, var(--bg-hover)); }
+
+/* Frame rate: big number plus an LED chaser that runs at a speed set by the real fps */
+.sys-fps { display: flex; align-items: baseline; gap: 8px; }
+.sys-fps-num { font-size: 40px; font-weight: 800; line-height: 1; color: var(--sys-fps); font-variant-numeric: tabular-nums; }
+.sys-fps-unit { font-size: 12px; color: var(--text-dim); }
+.sys-beat {
+  display: grid; grid-template-columns: repeat(8, 1fr); justify-items: center;
+  padding: 6px 8px; border-radius: 5px; background: #000;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07);
 }
-.sm-bar {
-  flex: 1; height: 5px; background: var(--bg-hover);
-  border-radius: 3px; overflow: hidden;
+.sys-beat i {
+  width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.1);
+  animation: sys-beat var(--beat) steps(1) infinite;
+  animation-delay: calc(var(--i) * var(--beat) / 8);
 }
-.sm-bar-fill {
-  height: 100%; border-radius: 3px;
-  transition: width 0.6s ease;
-}
-.sm-val {
-  font-size: 10px; color: var(--text-dim); width: 36px; text-align: right;
-  font-family: ui-monospace, monospace;
-}
-.sm-sparkline  { margin-top: 8px; }
-.spark-outer   { display: flex; gap: 4px; align-items: stretch; }
-.spark-y {
-  display: flex; flex-direction: column; justify-content: space-between;
-  width: 28px; flex-shrink: 0; text-align: right;
-  font-size: 9px; color: var(--text-dim); font-family: monospace;
-  padding-bottom: 14px; /* aligns with chart baseline above x-labels */
-}
-.spark-body    { flex: 1; min-width: 0; }
-.spark-x {
-  display: flex; justify-content: space-between;
-  font-size: 9px; color: var(--text-dim); font-family: monospace;
-  margin-top: 2px;
+@keyframes sys-beat {
+  0%          { background: var(--sys-fps); box-shadow: 0 0 7px var(--sys-fps); }
+  12.5%, 100% { background: rgba(255,255,255,0.1); box-shadow: none; }
 }
 
-/* FPS column */
-.fps-grid { display: flex; flex-direction: column; gap: 5px; }
-.fps-row  { display: flex; align-items: baseline; justify-content: space-between; }
-.fps-lbl  { font-size: 10px; color: var(--text-dim); font-family: ui-monospace, monospace; width: 46px; }
-.fps-num  { font-size: 20px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-.fps-unit { font-size: 10px; color: var(--text-dim); margin-left: 2px; }
+/* Trend lines and legends */
+.sys-trend { display: block; width: 100%; height: 34px; overflow: visible; }
+.sys-trend--empty { height: 34px; }
+.sys-trend-grid { stroke: var(--border-lite); stroke-width: 1; stroke-dasharray: 2 4; vector-effect: non-scaling-stroke; }
+.sys-trend-line { fill: none; stroke: var(--c); stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.sys-trend-area { fill: var(--c); opacity: 0.14; }
+.sys-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 11px; color: var(--text-dim); }
+.sys-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
+.sys-legend i + * { margin-right: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sys-beat i { animation: none; }
+  .sys-ring-value, .sys-cells i { transition: none; }
+}
 
 /* ── Package info bar ── */
 .pkg-bar {
