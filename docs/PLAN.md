@@ -137,8 +137,9 @@ owner's answers ([OWNER_TODO.md](OWNER_TODO.md)). Deviations from the original p
   changes (`e8dea698`).
 - **#5:** ring buffer wrap, short packets, palette bounds, `/reset` on its own task with `ESP.restart()`, the
   `CalcDelayUntilNextFrame` return (`05ded0be`).
-  - **Not done:** the mDNS AAAA stall. Enabling IPv6 is the likely fix, but it needs a board test that the HTTP server
-    accepts IPv6. The tooling already works around it.
+  - ✔ **mDNS AAAA stall, fixed 2026-12-05:** the station now gets a link-local IPv6 address on every connect
+    (`network.cpp`), so the responder answers AAAA. Measured on the board: lookup 5.2 s → 0.18 s, HTTP by name 0.04 s
+    (served over IPv6). The IPv4-only workarounds in the tooling stay, for boards on older firmware.
   - **Not done:** flash wear from `current.cfg` on every rotation. It's a small file, SPIFFS wear-levels it, and changing
     it would change what "remember current effect" means.
   - **Not done:** the upstream render-hiccup-on-autosave fix. Serialization now holds the effects lock briefly; measure
@@ -167,7 +168,7 @@ owner's answers ([OWNER_TODO.md](OWNER_TODO.md)). Deviations from the original p
    - Short-packet underflow (`network.cpp:612-618`).
    - Palette bound check (`jsonserializer.cpp:139`).
    - `delay(3000)` in an async handler (`webserver.cpp:779`).
-   - mDNS: make `.local` lookups fast for every client. Either enable IPv6 so the ESP32 answers AAAA queries, or check that the responder sends a negative AAAA answer. Today every non-IPv4-only lookup on macOS stalls about 5 s (found 2026-12-04).
+   - ✔ mDNS: `.local` lookups are fast for every client (IPv6 link-local enabled, 2026-12-05; was a 5 s stall on macOS).
    - Missing return in `CalcDelayUntilNextFrame` (`drawing.cpp`).
    - Flash wear: `current.cfg` is written on every rotation and on every boot.
 6. **Turn off the servers you don't use (P2 S).**

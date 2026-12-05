@@ -27,7 +27,7 @@ TIMEOUT = 10
 
 
 def resolve(host):
-    # IPv4 lookup: macOS otherwise waits ~5 s per request for an AAAA answer the ESP32 never sends
+    # IPv4 lookup: macOS otherwise waits ~5 s per request for an AAAA answer that firmware before 2026-12-05 never sends
     try:
         return socket.gethostbyname(host)
     except OSError:

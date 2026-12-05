@@ -185,6 +185,12 @@ namespace nd_network
             WiFi.onEvent([](arduino_event_id_t event, arduino_event_info_t info) {
                 if (event == ARDUINO_EVENT_WIFI_READY)
                     l_bWifiDriverReady = true;
+                else if (event == ARDUINO_EVENT_WIFI_STA_CONNECTED)
+                    // Give the station a link-local IPv6 address on every (re)connect, so the mDNS responder
+                    // can answer AAAA queries. Without one it ignores them, and macOS (and other dual-stack
+                    // resolvers) wait ~5 s for an answer before using the A record. The core leaves this
+                    // call commented out (WiFiGeneric.cpp).
+                    WiFi.enableIpV6();
                 else if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED)
                     debugW("WiFi Disconnected. Reason: %d", info.wifi_sta_disconnected.reason);
             });
@@ -457,6 +463,16 @@ namespace nd_network
                 if (res == WiFiConnectResult::Connected)
                 {
                     lastConnected = millis();
+
+                    // Backstop for the STA_CONNECTED handler in ConnectToWiFi: if the station still has no
+                    // link-local IPv6 address, create it from here (rate-limited, logged).
+                    static unsigned long lastIPv6Attempt = 0;
+                    if (!WiFi.localIPv6().toString().startsWith("fe80") && millis() - lastIPv6Attempt > 10000)
+                    {
+                        lastIPv6Attempt = millis();
+                        bool ok = WiFi.enableIpV6();
+                        debugW("IPv6 link-local missing; enableIpV6() %s", ok ? "ok" : "FAILED");
+                    }
                     #if WEB_SOCKETS_ANY_ENABLED
                         g_ptrSystem->GetWebSocketServer().CleanupClients();
                     #endif

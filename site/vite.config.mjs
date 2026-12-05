@@ -61,8 +61,8 @@ const devApiPlugin = () => ({
 });
 
 // Dev server only: resolve the board's name to an IPv4 address once, at startup. macOS also
-// asks for an IPv6 (AAAA) record for .local names; the ESP32 never answers it, so every lookup
-// the browser makes would stall ~5 s before falling back to IPv4. Falls back to the name itself.
+// asks for an IPv6 (AAAA) record for .local names; firmware before 2026-12-05 never answers it, so
+// every lookup would stall ~5 s before falling back to IPv4. Falls back to the name itself.
 const resolveDeviceAddress = async mode => {
     const name = loadEnv(mode, siteDir, 'VITE_').VITE_DEVICE_IP || 'mesmerizer.local';
     if (/^[\d.]+$/.test(name)) return name;

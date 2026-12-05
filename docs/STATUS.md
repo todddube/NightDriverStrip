@@ -93,8 +93,9 @@ automated checks passed (step 4); the visual and interactive checks are left to 
 
 - **CI runs on every non-docs push** (since 2026-12-05). To run it by hand:
   `gh workflow run CI.yml -R todddube/NightDriverStrip`. Always pass `-R`, because gh can default to the old parent repo.
-- **mDNS stalls ~5 s on macOS.** The ESP32 never answers the AAAA query. Use `curl -4`, or Python
-  `socket.gethostbyname`. The Vite dev server already resolves the name to IPv4 at startup.
+- **mDNS is fast since 2026-12-05** (the board has a link-local IPv6 address and answers AAAA; lookups 5.2 s → 0.18 s).
+  Firmware older than that stalls ~5 s on macOS, which is why the tooling still resolves the name to IPv4 (`curl -4`,
+  `socket.gethostbyname`, the Vite dev server).
 - **The repo lives at `~/Github/NightDriverStrip`** (moved out of iCloud-synced `~/Documents` on 2026-12-05), so the
   `" 2"` duplicate files should stop; `.gitignore` still covers them.
 - **Persistence now merges by factory ID.** Adding effects anywhere in `RegisterAll()` is safe. Changing an effect's

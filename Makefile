@@ -137,7 +137,7 @@ esptool-version: ## Check the esptool that `make recover` would use
 	$(ESPTOOL) version
 
 # ---- Device ----------------------------------------------------------------
-# curl -4: macOS waits ~5 s for an IPv6 answer the ESP32 never sends for .local names.
+# curl -4: macOS waits ~5 s for an IPv6 answer that firmware before 2026-12-05 never sends.
 
 status: ## Build info and chip stats from the running board
 	@curl -4 -sf -m 5 http://$(HOST)/statistics/static | python3 -m json.tool

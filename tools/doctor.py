@@ -132,7 +132,7 @@ def release_with_build(build_info):
 def check_board(host):
     section(f"Board ({host})")
     try:
-        ip = socket.gethostbyname(host)        # IPv4 only: avoids the ~5 s macOS AAAA stall
+        ip = socket.gethostbyname(host)        # IPv4 only: avoids the ~5 s macOS AAAA stall of older firmware
     except OSError:
         report(FAIL, "reachable", f"cannot resolve {host}", "is it powered and on Wi-Fi? try `make status HOST=<ip>`")
         return
