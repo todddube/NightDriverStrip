@@ -4,6 +4,8 @@ Firmware and a web control panel for my **Mesmerizer**, a 64×32 RGB LED matrix 
 (fire, weather, starfields, audio-reactive spectrums, clocks…), listens to the room through its microphone, and is
 controlled from a browser over Wi-Fi.
 
+![The web UI: System section with per-core CPU gauges, RAM cells and frame rate, and effect cards with animated LED panels](assets/ui-dark.png)
+
 This project grew out of [Dave Plummer's NightDriverStrip](https://github.com/PlummersSoftwareLLC/NightDriverStrip), and
 it exists because of him. [See the thank-you below.](#thank-you-dave)
 
