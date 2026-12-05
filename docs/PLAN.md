@@ -176,7 +176,9 @@ owner's answers ([OWNER_TODO.md](OWNER_TODO.md)). Deviations from the original p
    - That frees two tasks and some RAM.
    - Keep IR (`remotecontrol.cpp`) only if you use the remote.
 7. **Performance pass (P2 S, measure each change with the FPS/CPU status line):**
-   - Drop `-mfix-esp32-psram-cache-issue`; it is not needed on D0WD-V3 silicon.
+   - ✔ Dropped `-mfix-esp32-psram-cache-issue` (2026-12-05; rev 1.0 errata, the board is D0WD-V3). `tools/bench.py`,
+     same 9 effects before/after: fps unchanged, core-1 CPU 2–9 points lower on 8 of 9 (e.g. MetaBalls 72.6 → 63.5 %,
+     Spectrum 30.8 → 21.9 %), core 0 lower too; firmware 22 KB smaller. Results in `backups/bench/` (git-ignored).
    - Make the log level compile-time, and remove the per-line `Serial.flush()` (`console.cpp:170`).
    - Lower the SmartMatrix calc CPU% from 95 to about 80 (`hub75gfx.cpp:214`).
    - Add ETag/304 handling for the embedded UI (`webserver.cpp` `ServeEmbeddedFile`).

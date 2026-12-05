@@ -84,8 +84,8 @@ automated checks passed (step 4); the visual and interactive checks are left to 
      (review item U5).
    - Board-profile header and the remaining per-board branches in `main.cpp`/`globals.h`. Prove each removal with
      `tools/macro_snapshot.py` (macro + disassembly diff).
-   - Phase 2 leftovers that need measurement: drop `-mfix-esp32-psram-cache-issue`, compile-time log level, matrix calc
-     CPU %, serialization stall on save, mDNS AAAA stall (enable IPv6?).
+   - Phase 2 leftovers that need measurement: compile-time log level, matrix calc CPU %, serialization stall on save.
+     (Done 2026-12-05: PSRAM errata flag dropped, mDNS AAAA stall fixed.)
 6. **Owner decisions still open** (OWNER_TODO.md): keep or drop the IR remote, incoming-frames socket, ColorData server,
    telnet console, Improv, and the network effects.
 
