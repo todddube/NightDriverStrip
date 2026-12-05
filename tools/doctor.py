@@ -227,8 +227,14 @@ def check_ci():
     _, head = run("git", "rev-parse", "HEAD")
     result = r.get("conclusion") or r.get("status")
     current = r["headSha"] == head
+    if not current:
+        # CI skips docs-only pushes (paths-ignore: '**.md'), so a run on an older commit still covers HEAD
+        # when everything since then is Markdown.
+        code, changed = run("git", "diff", "--name-only", f"{r['headSha']}..HEAD")
+        if code == 0 and changed and all(f.endswith(".md") for f in changed.splitlines()):
+            current = True
     status = OK if result == "success" and current else (FAIL if result == "failure" else WARN)
-    report(status, "last run", f"{result} on {r['headSha'][:8]} ({r['event']}){'' if current else ', not the current commit'}",
+    report(status, "last run", f"{result} on {r['headSha'][:8]} ({r['event']}){'' if current or r['headSha'] == head else ''}{'' if current else ', not the current commit'}",
            f"gh workflow run CI.yml -R {repo}  (CI also runs on every push to main)")
 
 
