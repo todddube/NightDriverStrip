@@ -19,6 +19,8 @@ _Last updated 2026-12-04._
 - [ ] **Remaining board checks (need eyes on the panel):**
   - Effect changes **fade over about 2 s**. Before, the panel went black for about 4 s.
   - After a reboot, the board resumes on the same effect.
+  - At power-on, the panel's 10 s splash scrolls "github.com/todddube/NightDriverStrip - Thank you, Dave Plummer!"
+    under the logo (only its last second was captured remotely, because Wi-Fi comes up late in the splash).
   - Next/Previous, enable/disable, drag-reorder and the settings dialog still work. These now go through the new lock.
   - Weather, Stocks and Subs still draw, and changing their settings doesn't hang the panel.
   - **Reboot Device** from the menu restarts cleanly (it now runs on its own task).

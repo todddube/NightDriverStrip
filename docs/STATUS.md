@@ -21,9 +21,12 @@ Background: [PLAN.md](PLAN.md) (full review + phases), [OWNER_TODO.md](OWNER_TOD
   and its settings matched the snapshot taken before. The board now runs release `v2026.12.05`.
 - **CI on push:** working (`a12c7521` started CI by itself).
 - **Web UI redesign** (`57c50811`): animated LED-panel motifs on effect cards, and a System section (CPU ring gauges
-  per core, RAM cells, frame rate with an LED heartbeat). It is committed and verified at `make ui` (localhost), but
-  **not on the board yet**: the board runs release `v2026.12.05`, which has the old UI. Ship it with `make ota`, or
-  with `make publish` then `make ota-release`.
+  per core, RAM cells, frame rate with an LED heartbeat). It was **flashed on 2026-12-05 09:50** (`27d75d3c`, build
+  `Dec 05 2026 09:48:33`); the board's own page serves it. Settings were unchanged against the pre-flash snapshot.
+- **Splashes:** the web UI splash links `github.com/todddube/NightDriverStrip` and thanks Dave Plummer. The LED panel's
+  power-on splash (`SplashLogoEffect`, `include/effects/strip/misceffects.h`) scrolls the same ("github.com/todddube/
+  NightDriverStrip - Thank you, Dave Plummer!") under the logo, with the build date. Its end was confirmed from
+  captured boot frames.
 - **Repo organized as Todd's own** (`99df43cf`…`e5a20dfa`):
   - `extras/` (stand + frame senders), `tools/build/` (PlatformIO scripts), `docs/archive/` (Dave's original README
     and contributing guide, the old UI review).
