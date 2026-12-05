@@ -11,7 +11,7 @@ SITE := cd site &&
 .DEFAULT_GOAL := help
 .PHONY: help doctor build ota usb monitor flash-monitor ui ui-build lint test check ide size clean \
         deps-check release recover status effects esptool-version backup-device restore-device \
-        flash-dump flash-restore
+        flash-dump flash-restore publish fetch-release ota-release
 
 help: ## List tasks
 	@awk 'BEGIN{FS=":.*## "} /^[a-z-]+:.*## /{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -73,6 +73,31 @@ release: build ## Copy firmware.bin + merged_image.bin to releases/$(RELEASE)/ (
 	mkdir -p releases/$(RELEASE)
 	cp .pio/build/$(ENV)/firmware.bin .pio/build/$(ENV)/merged_image.bin releases/$(RELEASE)/
 	@echo "Saved releases/$(RELEASE)/ (restore with: make recover IMAGE=releases/$(RELEASE)/merged_image.bin)"
+
+# ---- GitHub releases (built by .github/workflows/release.yml) --------------
+REPO    := $(shell git remote get-url origin 2>/dev/null | sed -E 's|.*github\.com[:/]||; s|\.git$$||')
+VERSION ?= v$(shell date +%Y.%m.%d)
+TAG     ?= $(shell gh release list -R $(REPO) -L 1 --json tagName -q '.[0].tagName' 2>/dev/null)
+PIO_PY   = $(shell $(PIO) system info --json-output | python3 -c 'import json,sys; print(json.load(sys.stdin)["python_exe"]["value"])')
+ESPOTA   = $(HOME)/.platformio/packages/framework-arduinoespressif32/tools/espota.py
+
+publish: ## Build + publish a GitHub Release of HEAD on GitHub: VERSION=vYYYY.MM.DD (default: today)
+	@git diff --quiet && git diff --cached --quiet || { echo "Commit your changes first."; exit 1; }
+	@test "$$(git rev-parse HEAD)" = "$$(git rev-parse @{upstream})" || { echo "Push first: HEAD is not on GitHub."; exit 1; }
+	gh workflow run release.yml -R $(REPO) --ref $$(git rev-parse --abbrev-ref HEAD) -f tag=$(VERSION)
+	@sleep 6; RID=$$(gh run list -R $(REPO) -w release.yml -L 1 --json databaseId -q '.[0].databaseId'); \
+	  gh run watch $$RID -R $(REPO) --exit-status --interval 20 >/dev/null && \
+	  echo "Published: https://github.com/$(REPO)/releases/tag/$(VERSION)" || { echo "Release build failed: gh run view $$RID -R $(REPO) --log-failed"; exit 1; }
+
+fetch-release: ## Download a GitHub Release's images to releases/<tag>/ and verify checksums: TAG=... (default: latest)
+	@test -n "$(TAG)" || { echo "No releases yet (make publish)"; exit 1; }
+	mkdir -p releases/$(TAG)
+	gh release download $(TAG) -R $(REPO) -D releases/$(TAG) --clobber
+	cd releases/$(TAG) && shasum -a 256 -c SHA256SUMS
+
+ota-release: fetch-release ## Flash a GitHub Release over Wi-Fi without building: TAG=... (keeps settings + Wi-Fi) [AUTH=otapassword]
+	$(PIO_PY) $(ESPOTA) -i $$(python3 -c "import socket;print(socket.gethostbyname('$(HOST)'))") -p 3232 $(if $(AUTH),-a $(AUTH),) -r \
+	  -f releases/$(TAG)/nightdriverstrip-mesmerizer-$(TAG)-ota.bin
 
 IMAGE ?= .pio/build/$(ENV)/merged_image.bin
 # The esptool and Python interpreter PlatformIO's own build uses (merge_image.py, uploads).

@@ -1,0 +1,119 @@
+name: Release
+
+# Builds the Mesmerizer firmware on GitHub and publishes it as a GitHub Release with ready-to-flash images, so a
+# recovery never needs a local toolchain. Start it with `make publish VERSION=vYYYY.MM.DD` (runs this workflow,
+# which creates the tag), from the Actions tab (Run workflow), or by pushing a v* tag.
+#
+# The images are built WITHOUT Wi-Fi credentials (the repo is public). Flashing one over OTA keeps the board's Wi-Fi:
+# the firmware falls back to the credentials already stored in NVS. After a full erase (make recover), set Wi-Fi
+# again with Improv over USB, or flash a local build. See docs/BACKUP.md.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Version tag, e.g. v2026.12.05 (created on the selected branch if it does not exist)'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Validate tag and check out the commit to release
+      run: |
+        [[ "$TAG" =~ ^v[0-9A-Za-z._-]+$ ]] || { echo "::error::Tag must look like v2026.12.05 (got '$TAG')"; exit 1; }
+        if gh release view "$TAG" >/dev/null 2>&1; then
+          echo "::error::Release $TAG already exists"; exit 1
+        fi
+        if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+          git checkout -q "refs/tags/$TAG"
+        else
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Release $TAG"
+          git push origin "refs/tags/$TAG"
+        fi
+        echo "COMMIT=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+        cache: npm
+        cache-dependency-path: site/package-lock.json
+
+    - name: Cache PlatformIO packages and build cache
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.platformio
+          ~/.cache/nightdriverstrip-pio
+        key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+        restore-keys: pio-${{ runner.os }}-
+
+    - name: Install PlatformIO
+      run: pip install --upgrade platformio
+
+    - name: Create secrets.h without Wi-Fi credentials
+      run: |
+        grep -v "^#define cszSSID" include/secrets.example.h > include/secrets.h
+        echo '#define cszSSID ""' >> include/secrets.h
+
+    - name: Web UI checks
+      working-directory: site
+      run: |
+        npm ci
+        npm run lint
+        npm test
+
+    - name: Build mesmerizer
+      run: pio run -e mesmerizer
+
+    - name: Collect release files
+      run: |
+        B=.pio/build/mesmerizer
+        P="nightdriverstrip-mesmerizer-$TAG"
+        mkdir -p out
+        cp $B/merged_image.bin "out/$P-full.bin"        # whole flash image, write at 0x0 over USB
+        cp $B/firmware.bin     "out/$P-ota.bin"         # app only: OTA, or USB at 0x10000
+        cp $B/bootloader.bin   "out/$P-bootloader.bin"
+        cp $B/partitions.bin   "out/$P-partitions.bin"
+        (cd out && sha256sum *.bin > SHA256SUMS)
+        BUILD_INFO=$(grep -o '"[^"]*"' include/build_timestamp.h | tr -d '"')
+        PREV=$(git describe --tags --abbrev=0 --match 'v*' "$TAG^" 2>/dev/null || echo upstream-cut-2026-12)
+        {
+          echo "Mesmerizer firmware **$TAG** (commit \`$COMMIT\`, build \`$BUILD_INFO\`)."
+          echo
+          echo "| File | Use |"
+          echo "|---|---|"
+          echo "| \`$P-ota.bin\` | Over Wi-Fi: \`make ota-release TAG=$TAG\` (keeps settings and Wi-Fi) |"
+          echo "| \`$P-full.bin\` | USB recovery: \`make recover IMAGE=releases/$TAG/$P-full.bin\` (**erases** flash; Wi-Fi then needs Improv or a local build) |"
+          echo "| \`$P-bootloader.bin\`, \`$P-partitions.bin\` | For manual esptool use |"
+          echo
+          echo "Built without Wi-Fi credentials. Checksums: \`SHA256SUMS\`. Download all: \`make fetch-release TAG=$TAG\`."
+          echo
+          echo "### Changes since $PREV"
+          git log --no-merges --format='- %s (%h)' "$PREV..$TAG" | head -60
+        } > notes.md
+
+    - name: Publish GitHub Release
+      run: gh release create "$TAG" out/* --title "Mesmerizer $TAG" --notes-file notes.md --verify-tag
