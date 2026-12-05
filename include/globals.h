@@ -458,10 +458,6 @@ extern std::mutex g_buffer_mutex;
   #endif
 #endif
 
-#ifndef TIME_BEFORE_LOCAL
-#define TIME_BEFORE_LOCAL 5
-#endif
-
 #ifndef ENABLE_REMOTE
 #define ENABLE_REMOTE 0
 #endif
