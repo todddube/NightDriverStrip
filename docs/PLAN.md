@@ -315,7 +315,7 @@ NightDriverStrip/
 ├── tools/                    ← bake_site, build_timestamp, merge_image, nightdriver_client
 ├── config/                   ← one partition CSV, timezones.json
 ├── assets/                   ← embedded images/GIFs
-├── docs/                     ← REST_API, CODEBASE_INTRO, REVIEW, FORK_PLAN
+├── docs/                     ← REST_API, CODEBASE_INTRO, REVIEW, PLAN
 └── .github/workflows/ci.yml  ← site + firmware(mesmerizer) only
 ```
 
