@@ -20,7 +20,13 @@ Background: [PLAN.md](PLAN.md) (full review + phases), [OWNER_TODO.md](OWNER_TOD
   backstop was added too, so keep both.
 - **PSRAM errata flag dropped** (`ae7dabce`, on the board): fps unchanged, CPU 2–9 points lower, 22 KB smaller.
 - **Releases:** `make publish` now picks `vYYYY.MM.DD`, then `.2`, `.3`, … for later releases the same day.
-- The board runs build `Dec 05 2026 16:36:33` (= `ae7dabce`). Settings backup from before the flashes:
+- **Board unreachable at 17:50 (owner check needed).** It answered normally until ~17:15 (running build
+  `Dec 05 2026 16:36:33` = `ae7dabce`), then stopped responding: no mDNS, no HTTP, no ping on IPv4 or its IPv6
+  link-local address, for at least 2 minutes. Cause unknown (power, Wi-Fi or a hang); it isn't on USB, so there's no
+  log. **Not yet flashed and not yet board-tested:** U5 effect ids (`a80b6d44`), U10 WebSockets (`9807e330`), the
+  board header (`1f232bb4`). When it is back: `make backup-device`, `make ota`, then the U5 check (reorder behind a
+  client, act by `effectId`, restore), then `make publish`.
+- Before that, the board ran build `Dec 05 2026 16:36:33` (= `ae7dabce`). Settings backup from before the flashes:
   `backups/2026-12-05/device/device-backup-20261205-162106.json`.
 
 **2026-12-05:**
