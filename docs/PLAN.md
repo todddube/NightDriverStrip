@@ -53,7 +53,7 @@ The real problems sit in four places:
 | D1 | Stay mergeable with upstream, or cut loose? | **Cut loose**, after cherry-picking the fixes listed in §5. Keep the `upstream` remote for picking individual commits by SHA | You are 23 ahead and 187 behind. The diff is 236 files, +26k/−19k. Upstream rewrote `site/` (−11.5k lines), which collides with your UI. Every sync would mean redoing the UI merge |
 | D2 | Which hardware stays? | **`mesmerizer`, plus a `mesmerizer_usb` recovery env.** Add others only when you own the hardware | Your fork commits never touch `demo` or `umbrella`. CLAUDE.md mentions them, but they are upstream envs |
 | D3 | Migrate to pioarduino (Arduino core 3.x) and the HUB75-DMA driver, as upstream did? | **Not now.** Pin today's stack. Revisit as a planned project once the code is slim | It is a large port (SmartMatrix → ESP32-HUB75-MatrixPanel-DMA, core 2 → 3). Do it on purpose, not as a side effect of a merge |
-| D4 | Move the repo out of `~/Documents`? | **Yes**, to `~/Code/NightDriverStrip` (or anywhere outside iCloud) | Removes duplicate-file corruption and stops 12+ GB of iCloud upload churn |
+| D4 | Move the repo out of `~/Documents`? | **Yes.** Done 2026-12-05: moved to `~/Github/NightDriverStrip` | Removes duplicate-file corruption and stops 12+ GB of iCloud upload churn |
 | D5 | VS Code PlatformIO extension? | **Not needed.** Use the `pio` CLI with a `justfile`, and the **clangd** extension fed by `compile_commands.json` | See §6 |
 
 ---

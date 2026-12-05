@@ -103,7 +103,7 @@ def check_config():
 
     if ROOT.startswith(os.path.expanduser("~/Documents")) or ROOT.startswith(os.path.expanduser("~/Desktop")):
         report(WARN, "repo location", "inside iCloud-synced ~/Documents",
-               "deferred by choice; iCloud can create ' 2' duplicate files (see docs/OWNER_TODO.md)")
+               "move it outside iCloud (e.g. ~/Github); iCloud creates ' 2' duplicate files")
 
 
 def local_build_timestamp():

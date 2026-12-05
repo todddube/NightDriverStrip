@@ -27,7 +27,7 @@ _Last updated 2026-12-04._
   - If anything is wrong, run `make monitor` and save the output; `make usb` + `make recover` are the fallback.
 - [ ] **Save a known-good image** once the board looks right: `make release`. This copies the images to
       `releases/<tag>/` (git-ignored), and `make recover IMAGE=...` can restore them over USB.
-- [ ] **Delete the old build cache:** `rm -rf .pio/build_cache` (8.8 GB). The cache now lives in
+- [x] **Delete the old build cache** (8.8 GB `.pio/build_cache`). Done 2026-12-05; the cache lives in
       `~/.cache/nightdriverstrip-pio`.
 
 ## Decisions for Phase 2 (answer in chat or edit here)
@@ -57,6 +57,5 @@ you use?
 
 ## Deferred
 
-- [ ] **Move the repo out of iCloud-synced `~/Documents`** (e.g. to `~/Code`, then `rm -rf .pio site/node_modules` and
-      rebuild). iCloud creates "` 2`" duplicate files in `.pio` and `node_modules`, and uploads gigabytes of build
-      output. Deferred by the owner on 2026-12-04.
+- [x] **Move the repo out of iCloud-synced `~/Documents`.** Done 2026-12-05: it now lives at `~/Github/NightDriverStrip`,
+      and `.pio` was cleared and rebuilt from scratch.

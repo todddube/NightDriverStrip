@@ -10,6 +10,11 @@ Background: [PLAN.md](PLAN.md) (full review + phases), [OWNER_TODO.md](OWNER_TOD
 ## Where we are
 
 **2026-12-05:**
+- **Cleanup (afternoon):** the repo moved to `~/Github/NightDriverStrip`. Cleared the stale local PlatformIO state (an
+  8.9 GB `.pio/build_cache` left over from before the cache moved to `~/.cache/nightdriverstrip-pio`, plus the
+  extension-generated `.vscode/`) and removed the unused pioarduino platform/toolchains from `~/.platformio`
+  (5.3 GB → 1.1 GB; only `espressif32@6.13.0` is left). Removed the dead `site/.babelrc`. README now has a full
+  "Build, deploy and run locally" section; links in every Markdown file were checked.
 - **Management simplified:** `make doctor` checks everything in one pass. The VS Code PlatformIO extension was
   uninstalled; PlatformIO is now only the Homebrew `pio` command line tool behind `make`.
 - **Independent project:** the `upstream` remote was removed, and the docs no longer call this a fork. Renamed:
@@ -86,8 +91,8 @@ automated checks passed (step 4); the visual and interactive checks are left to 
   `gh workflow run CI.yml -R todddube/NightDriverStrip`. Always pass `-R`, because gh can default to the old parent repo.
 - **mDNS stalls ~5 s on macOS.** The ESP32 never answers the AAAA query. Use `curl -4`, or Python
   `socket.gethostbyname`. The Vite dev server already resolves the name to IPv4 at startup.
-- **The repo is in iCloud-synced `~/Documents`.** Moving it is deferred by the owner. Expect occasional `" 2"` duplicate
-  files; `.gitignore` covers them.
+- **The repo lives at `~/Github/NightDriverStrip`** (moved out of iCloud-synced `~/Documents` on 2026-12-05), so the
+  `" 2"` duplicate files should stop; `.gitignore` still covers them.
 - **Persistence now merges by factory ID.** Adding effects anywhere in `RegisterAll()` is safe. Changing an effect's
   constructor arguments resets that effect's settings.
 - **Threading rules:** hold `effectManager.LockEffects()` when walking `EffectsList()` outside the draw task.
