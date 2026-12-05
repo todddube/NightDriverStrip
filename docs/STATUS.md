@@ -95,9 +95,11 @@ automated checks passed (step 4); the visual and interactive checks are left to 
      a full rollback.
 5. **Phase 3, resumed 2026-12-05.** Done: stable effect ids (U5, `a80b6d44`), per-client WebSockets (U10, `9807e330`),
    dead per-board branches, PSRAM flag, mDNS. PLAN.md §7 now marks every finished review item.
+   Measured, nothing to fix: a save of `effects.cfg` doesn't hitch the frame stream (frame gaps on `/ws/frames` around
+   a no-op save look like control runs; Wi-Fi jitter, up to 1.4 s, is far bigger). Serialization holds the effects
+   lock only while building the JSON in memory; the flash write runs after it is released.
    Left:
    - Board-profile header (`include/board/mesmerizer.h`, constexpr pins/sizes/cores). Prove with `macro_snapshot.py`.
-   - Serialization stall on save (measure first: does the draw loop hitch when `effects.cfg` is written?).
    - Phase 4: a native unit-test env for the persistence merge and the ring buffer.
    - Waiting on the owner: matrix calc CPU vs. the 60 Hz refresh, and firmware effect categories (OWNER_TODO.md).
 6. **Owner decisions still open** (OWNER_TODO.md): keep or drop the IR remote, incoming-frames socket, ColorData server,

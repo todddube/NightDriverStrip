@@ -179,7 +179,8 @@ owner's answers ([OWNER_TODO.md](OWNER_TODO.md)). Deviations from the original p
    - ✔ Dropped `-mfix-esp32-psram-cache-issue` (2026-12-05; rev 1.0 errata, the board is D0WD-V3). `tools/bench.py`,
      same 9 effects before/after: fps unchanged, core-1 CPU 2–9 points lower on 8 of 9 (e.g. MetaBalls 72.6 → 63.5 %,
      Spectrum 30.8 → 21.9 %), core 0 lower too; firmware 22 KB smaller. Results in `backups/bench/` (git-ignored).
-   - Make the log level compile-time, and remove the per-line `Serial.flush()` (`console.cpp:170`).
+   - ~~Make the log level compile-time, and remove the per-line `Serial.flush()`~~ Measured 2026-12-05: not worth it (F11).
+   - ✔ Save stall: measured 2026-12-05, none visible in the frame stream (see STATUS.md).
    - Lower the SmartMatrix calc CPU% from 95 to about 80 (`hub75gfx.cpp:214`). **Owner check first:** the board's
      status line shows the panel refreshing at 60 Hz, not the requested `MATRIX_REFRESH_RATE` 180, because SmartMatrix
      lowers the rate to fit the calc budget. Less calc CPU means a lower refresh (more visible flicker, worse on camera).
