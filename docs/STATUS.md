@@ -20,8 +20,18 @@ Background: [PLAN.md](PLAN.md) (full review + phases), [OWNER_TODO.md](OWNER_TOD
   was **verified on the board** (2026-12-05 09:25): the release build came back on Wi-Fi using the stored credentials,
   and its settings matched the snapshot taken before. The board now runs release `v2026.12.05`.
 - **CI on push:** working (`a12c7521` started CI by itself).
-- **Next:** the owner's visual checks. Claude is working on: an `ota-release` board test, a perf pass (PSRAM
-  errata flag), the mDNS stall, and stable effect IDs.
+- **Web UI redesign** (`57c50811`): animated LED-panel motifs on effect cards, and a System section (CPU ring gauges
+  per core, RAM cells, frame rate with an LED heartbeat). It is committed and verified at `make ui` (localhost), but
+  **not on the board yet**: the board runs release `v2026.12.05`, which has the old UI. Ship it with `make ota`, or
+  with `make publish` then `make ota-release`.
+- **Repo organized as Todd's own** (`99df43cf`…`e5a20dfa`):
+  - `extras/` (stand + frame senders), `tools/build/` (PlatformIO scripts), `docs/archive/` (Dave's original README
+    and contributing guide, the old UI review).
+  - Removed unused assets, five dead strip-effect headers (proven: all 14,416 firmware symbols unchanged) and `lib/`.
+  - The README was rewritten with a "Thank you, Dave" section; there is a new `docs/CODE_STYLE.md`, and fresh screenshots.
+- **Effects:** the owner re-enabled Bananaman, Subs and Twister (2026-12-05), so all 62 are enabled.
+- **Next (Claude):** perf pass (PSRAM errata flag; baseline in `backups/bench/`), mDNS stall, stable effect IDs.
+  **Owner:** visual checks on the board.
 
 **Update 2026-12-04 16:55:** the Phase 0–3 firmware (`e7282756`) is now **flashed and running** on the board. The
 automated checks passed (step 4); the visual and interactive checks are left to the owner.
