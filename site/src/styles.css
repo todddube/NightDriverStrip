@@ -986,8 +986,16 @@ button.fx-section-header:hover .fx-section-title { color: var(--accent); }
   background-clip: text;
 }
 .splash-repo {
-  font-size: 12px; color: var(--text-dim);
+  font-size: 12px; color: var(--text-dim); text-decoration: none;
 }
+.splash-repo:hover, .splash-repo:focus-visible { color: var(--accent); text-decoration: underline; }
+.splash-tribute {
+  margin: 6px 0 0; max-width: 42ch;
+  font-size: 12px; line-height: 1.5; color: var(--text-secondary);
+}
+.splash-thanks { display: block; }
+.splash-tribute a { color: var(--accent); text-decoration: none; font-weight: 600; white-space: nowrap; }
+.splash-tribute a:hover, .splash-tribute a:focus-visible { text-decoration: underline; }
 .splash-build {
   font-size: 11px; color: var(--accent); opacity: 0.85;
 }

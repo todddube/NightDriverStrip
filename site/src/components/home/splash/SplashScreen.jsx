@@ -5,6 +5,9 @@ import logoSrc from '../../../assets/lowreslogo.jpg';
 
 const SPLASH_DURATION = 5000; // ms
 
+const MY_REPO       = 'https://github.com/todddube/NightDriverStrip';
+const ORIGINAL_REPO = 'https://github.com/PlummersSoftwareLLC/NightDriverStrip';
+
 const SplashScreen = ({ onDismiss }) => {
     const { buildInfo, flashVersion } = useContext(StatsContext);
     const [progress, setProgress] = useState(0);
@@ -31,7 +34,13 @@ const SplashScreen = ({ onDismiss }) => {
                 <img className="splash-logo" src={logoSrc} alt="NightDriverStrip" />
                 <div className="splash-info">
                     <span className="splash-project">NightDriverStrip</span>
-                    <span className="splash-repo">github.com/PlummersSoftwareLLC</span>
+                    <a className="splash-repo" href={MY_REPO} target="_blank" rel="noopener noreferrer">
+                        github.com/todddube/NightDriverStrip
+                    </a>
+                    <p className="splash-tribute">
+                        Built on <a href={ORIGINAL_REPO} target="_blank" rel="noopener noreferrer">Dave Plummer's NightDriverStrip</a>.
+                        <span className="splash-thanks">Thank you, Dave.</span>
+                    </p>
                 </div>
                 <div className="splash-versions">
                     <div className="splash-ver-row">
