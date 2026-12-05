@@ -183,7 +183,7 @@ Where things stand right now, and what's next, is in **[docs/STATUS.md](docs/STA
 | 0 · Safety | Pinned dependencies; fixed the bad-input reboot, the 4-second blackout between effects, a leaking live preview and a stuck rotation | Done |
 | 1 · Make it mine | Split from the original project, one board target, `make`, lean CI, docs reorganized | Done |
 | 2 · Firmware hardening | Effect-list lock, merged and crash-safe settings, real API errors, thread-safe network effects | Done, running on the board |
-| 3 · Restructure | New web UI, dead code removed (~5.6k lines, proven unchanged), stable effect ids, fast mDNS, PSRAM tuning, `make doctor`, GitHub releases | Mostly done; board-profile header left |
+| 3 · Restructure | New web UI, dead code removed (~5.6k lines, proven unchanged), stable effect ids, fast mDNS, PSRAM tuning, `make doctor`, GitHub releases | Done (owner decisions open) |
 
 The full review that started all this, with findings down to the file and line, is in [docs/PLAN.md](docs/PLAN.md).
 

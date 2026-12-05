@@ -217,7 +217,9 @@ against the board, with device writes intercepted.
   - Firmware effect metadata and stable IDs (and with them the UI's switch from index to ID keys, U5).
   - The board-profile header and the remaining per-board branches in `main.cpp`/`globals.h` (M5, TTGO, HEXAGON,
     WS281x). These are small, scattered savings; not worth stacking on untested firmware.
-1. **Board profile header.**
+1. **Board profile header.** *(✔ 2026-12-05: `include/board/mesmerizer.h` holds the board's settings, force-included by
+   `platformio.ini`; every firmware symbol and every macro unchanged apart from the build time. Macros, not `constexpr`:
+   the code tests them in `#if`. The dead-code part below is done too, see F17.)*
    - Put pins, matrix size, task cores and priorities, refresh rate and feature switches in `include/board/mesmerizer.h` as `constexpr`.
    - Today these are spread across about 582 `#if` lines (117 of them in `globals.h`).
    - Then delete the code that never compiles for you: `src/amoled` and `include/amoled` (~3k lines), `screen*` (~1.3k), `ws281xgfx`, the HEXAGON/M5/TFT branches in `main.cpp:474-513`, and the strip effects you don't use (about 4k of the 6k lines in `include/effects/strip/`).

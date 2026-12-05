@@ -66,8 +66,10 @@ override `upload_port` in a git-ignored `devices.local.ini` and `VITE_DEVICE_IP`
 
 New boards: add a committed env if it's a new hardware type, or a `*.local.ini` env if it's another physical Mesmerizer.
 
-Mesmerizer flags come from `[env:mesmerizer]` in `platformio.ini`: `MESMERIZER=1`, `USE_HUB75=1`,
-`EFFECTS_FULLMATRIX=1`, `ENABLE_WIFI=1`, `ENABLE_AUDIO=1`, `MATRIX_WIDTH=64`, `MATRIX_HEIGHT=32`.
+The board profile is `include/board/mesmerizer.h` (since Dec 2026): `MESMERIZER`, `USE_HUB75`, `MATRIX_WIDTH/HEIGHT`,
+pins, audio and network feature switches, each commented. `platformio.ini` force-includes it into every file
+(`-include`, libraries too), so it acts like `-D` flags; they stay macros because the code tests them in `#if`.
+Only `BOARD_HAS_PSRAM` remains a `-D` flag (the Arduino core reads it). Defaults for anything unset are in `globals.h`.
 
 ## Adding a New Effect
 
