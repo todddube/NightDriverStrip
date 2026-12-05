@@ -294,7 +294,7 @@ class ColorFillEffect : public EffectWithId<ColorFillEffect>
 
 // SplashLogoEffect
 //
-// Shown for 10 s at power-on: the NightDriver logo, a ticker scrolling this project's GitHub home and a thank-you to
+// Shown for 20 s at power-on: the NightDriver logo, a ticker scrolling this project's GitHub home and a thank-you to
 // Dave Plummer (whose NightDriverStrip this grew out of), and the firmware build date.
 
 extern const uint8_t logo_start[] asm("_binary_assets_bmp_lowreslogo_jpg_start");
@@ -309,7 +309,12 @@ class SplashLogoEffect : public EffectWithId<SplashLogoEffect>
     unsigned long startMs = 0;
 
     static constexpr const char * kTicker = "github.com/todddube/NightDriverStrip  -  Thank you, Dave Plummer!";
-    static constexpr int kTickerPixelsPerSecond = 48;     // whole message fits in the 10 s splash
+    // Timing: the effect manager fades the splash in over its first 2 s and out over its last 2 s. The ticker waits for
+    // the fade-in, then crosses once at a readable speed: (65 chars * 6 px + 64 px) / 32 px/s = 14.2 s, ending at
+    // 16.2 s, before the fade-out starts at 18 s.
+    static constexpr int kSplashMs               = 20 * 1000;
+    static constexpr int kTickerDelayMs          = 2 * 1000;
+    static constexpr int kTickerPixelsPerSecond  = 32;
 
   public:
 
@@ -329,7 +334,7 @@ class SplashLogoEffect : public EffectWithId<SplashLogoEffect>
 
     virtual size_t MaximumEffectTime() const override
     {
-        return 10.0 * MILLIS_PER_SECOND;
+        return kSplashMs;
     }
 
     bool CanDisplayVUMeter() const override
@@ -366,7 +371,8 @@ class SplashLogoEffect : public EffectWithId<SplashLogoEffect>
 
         // Ticker (upper text line): scrolls in from the right edge, once, then repeats if time is left
         const int tickerWidth = strlen(kTicker) * (fontW + 1);
-        const int travelled   = (millis() - startMs) * kTickerPixelsPerSecond / 1000;
+        const int elapsedMs   = (int)(millis() - startMs) - kTickerDelayMs;
+        const int travelled   = std::max(elapsedMs, 0) * kTickerPixelsPerSecond / 1000;
         const int tickerX     = MATRIX_WIDTH - travelled % (tickerWidth + MATRIX_WIDTH);
         g()->setTextColor(GFXBase::to16bit(CRGB(120, 120, 200)));
         g()->setCursor(tickerX, MATRIX_HEIGHT - fontH - 1);
