@@ -45,13 +45,13 @@ Recorded from the board itself: each clip is 3 seconds of the real 64×32 frames
 
 | | | | |
 |:-:|:-:|:-:|:-:|
-| <img src="assets/gallery/fireplace.gif" width="192" alt="Fireplace effect on the LED panel"> | <img src="assets/gallery/plasmawave.gif" width="192" alt="PlasmaWave effect on the LED panel"> | <img src="assets/gallery/metaballs.gif" width="192" alt="MetaBalls effect on the LED panel"> | <img src="assets/gallery/hypnosis.gif" width="192" alt="Hypnosis effect on the LED panel"> |
+| <img src="assets/gallery/fireplace.gif" width="176" alt="Fireplace effect on the LED panel"> | <img src="assets/gallery/plasmawave.gif" width="176" alt="PlasmaWave effect on the LED panel"> | <img src="assets/gallery/metaballs.gif" width="176" alt="MetaBalls effect on the LED panel"> | <img src="assets/gallery/hypnosis.gif" width="176" alt="Hypnosis effect on the LED panel"> |
 | **Fireplace** | **PlasmaWave** | **MetaBalls** | **Hypnosis** |
-| <img src="assets/gallery/star-deep.gif" width="192" alt="Star Deep effect on the LED panel"> | <img src="assets/gallery/supernova.gif" width="192" alt="Supernova effect on the LED panel"> | <img src="assets/gallery/smoke.gif" width="192" alt="Smoke effect on the LED panel"> | <img src="assets/gallery/color-rain.gif" width="192" alt="Color Rain effect on the LED panel"> |
+| <img src="assets/gallery/star-deep.gif" width="176" alt="Star Deep effect on the LED panel"> | <img src="assets/gallery/supernova.gif" width="176" alt="Supernova effect on the LED panel"> | <img src="assets/gallery/smoke.gif" width="176" alt="Smoke effect on the LED panel"> | <img src="assets/gallery/color-rain.gif" width="176" alt="Color Rain effect on the LED panel"> |
 | **Star Deep** | **Supernova** | **Smoke** | **Color Rain** |
-| <img src="assets/gallery/tesseract.gif" width="192" alt="Tesseract effect on the LED panel"> | <img src="assets/gallery/spiro.gif" width="192" alt="Spiro effect on the LED panel"> | <img src="assets/gallery/life.gif" width="192" alt="Life effect on the LED panel"> | <img src="assets/gallery/snow.gif" width="192" alt="Snow effect on the LED panel"> |
+| <img src="assets/gallery/tesseract.gif" width="176" alt="Tesseract effect on the LED panel"> | <img src="assets/gallery/spiro.gif" width="176" alt="Spiro effect on the LED panel"> | <img src="assets/gallery/life.gif" width="176" alt="Life effect on the LED panel"> | <img src="assets/gallery/snow.gif" width="176" alt="Snow effect on the LED panel"> |
 | **Tesseract** | **Spiro** | **Life** | **Snow** |
-| <img src="assets/gallery/weather.gif" width="192" alt="Weather effect on the LED panel"> | <img src="assets/gallery/clock.gif" width="192" alt="Clock effect on the LED panel"> | <img src="assets/gallery/nyancat.gif" width="192" alt="Nyancat effect on the LED panel"> | <img src="assets/gallery/pacman.gif" width="192" alt="Pacman effect on the LED panel"> |
+| <img src="assets/gallery/weather.gif" width="176" alt="Weather effect on the LED panel"> | <img src="assets/gallery/clock.gif" width="176" alt="Clock effect on the LED panel"> | <img src="assets/gallery/nyancat.gif" width="176" alt="Nyancat effect on the LED panel"> | <img src="assets/gallery/pacman.gif" width="176" alt="Pacman effect on the LED panel"> |
 | **Weather** | **Clock** | **Nyancat** | **Pacman** |
 
 ### In the browser
