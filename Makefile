@@ -9,13 +9,16 @@ PIO  := pio
 SITE := cd site &&
 
 .DEFAULT_GOAL := help
-.PHONY: help build ota usb monitor flash-monitor ui ui-build lint test check ide size clean \
+.PHONY: help doctor build ota usb monitor flash-monitor ui ui-build lint test check ide size clean \
         deps-check release recover status effects esptool-version backup-device restore-device \
         flash-dump flash-restore
 
 help: ## List tasks
 	@awk 'BEGIN{FS=":.*## "} /^[a-z-]+:.*## /{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 	@echo "  Variables: ENV=$(ENV) HOST=$(HOST)  (e.g. make ota ENV=office)"
+
+doctor: ## Check tools, config, the board, git, backups and CI (read-only)
+	@python3 tools/doctor.py --host $(HOST)
 
 # ---- Firmware --------------------------------------------------------------
 
