@@ -55,6 +55,13 @@ public:
         // The live preview streams every frame, which is the expensive part of the UI: don't accept
         // new preview connections while the lite web UI is enabled.
         _colorDataSocket.setFilter([](AsyncWebServerRequest *) { return !CWebServer::IsLiteUi(); });
+        // A preview client whose queue is full skips frames instead of being disconnected, so
+        // SendColorData can offer every frame to every client (see there).
+        _colorDataSocket.onEvent([](AsyncWebSocket *, AsyncWebSocketClient * client, AwsEventType type, void *, uint8_t *, size_t)
+        {
+            if (type == WS_EVT_CONNECT)
+                client->setCloseClientOnQueueFull(false);
+        });
         webServer.AddWebSocket(_colorDataSocket);
         #endif
 
@@ -74,37 +81,39 @@ public:
         return _colorDataSocket.count() > 0;
     }
 
-    // Send the color data for an array of leds of indicated length.
+    // Send the color data for an array of leds of indicated length. Each client gets the frame if its
+    // queue has room; a slow one skips it (it doesn't close: see the constructor). This used to skip
+    // the frame for every client whenever any one of them was full, so one slow tab froze them all.
     void SendColorData(CRGB* leds, size_t count)
     {
-        if (!HaveColorDataClients() || leds == nullptr || count == 0 || !_colorDataSocket.availableForWriteAll())
+        if (!HaveColorDataClients() || leds == nullptr || count == 0)
             return;
 
         _colorDataSocket.binaryAll((uint8_t *)leds, count * sizeof(CRGB));
     }
 
+    // Effect events go to every client: they are small and rare, and skipping one leaves a client's view
+    // wrong until its next poll. They used to be dropped for all clients whenever any one was full. A
+    // client that does fill its queue is closed by the library, and the UI reconnects or falls back to polling.
+
     void OnCurrentEffectChanged(size_t currentEffectIndex) override
     {
-        if (_effectChangeSocket.availableForWriteAll())
-            _effectChangeSocket.textAll(str_sprintf("{\"currentEffectIndex\":%zu}", currentEffectIndex));
+        _effectChangeSocket.textAll(str_sprintf("{\"currentEffectIndex\":%zu}", currentEffectIndex));
     }
 
     void OnEffectListDirty() override
     {
-        if (_effectChangeSocket.availableForWriteAll())
-            _effectChangeSocket.textAll("{\"effectListDirty\":true}");
+        _effectChangeSocket.textAll("{\"effectListDirty\":true}");
     }
 
     void OnEffectEnabledStateChanged(size_t effectIndex, bool newState) override
     {
-        if (_effectChangeSocket.availableForWriteAll())
-            _effectChangeSocket.textAll(str_sprintf("{\"effectsEnabledState\":[{\"index\":%zu,\"enabled\":%s}]}", effectIndex, newState ? "true" : "false"));
+        _effectChangeSocket.textAll(str_sprintf("{\"effectsEnabledState\":[{\"index\":%zu,\"enabled\":%s}]}", effectIndex, newState ? "true" : "false"));
     }
 
     void OnIntervalChanged(uint interval) override
     {
-        if (_effectChangeSocket.availableForWriteAll())
-            _effectChangeSocket.textAll(str_sprintf("{\"interval\":%u}", interval));
+        _effectChangeSocket.textAll(str_sprintf("{\"interval\":%u}", interval));
     }
 };
 #endif // WEB_SOCKETS_ANY_ENABLED

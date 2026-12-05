@@ -180,7 +180,9 @@ owner's answers ([OWNER_TODO.md](OWNER_TODO.md)). Deviations from the original p
      same 9 effects before/after: fps unchanged, core-1 CPU 2–9 points lower on 8 of 9 (e.g. MetaBalls 72.6 → 63.5 %,
      Spectrum 30.8 → 21.9 %), core 0 lower too; firmware 22 KB smaller. Results in `backups/bench/` (git-ignored).
    - Make the log level compile-time, and remove the per-line `Serial.flush()` (`console.cpp:170`).
-   - Lower the SmartMatrix calc CPU% from 95 to about 80 (`hub75gfx.cpp:214`).
+   - Lower the SmartMatrix calc CPU% from 95 to about 80 (`hub75gfx.cpp:214`). **Owner check first:** the board's
+     status line shows the panel refreshing at 60 Hz, not the requested `MATRIX_REFRESH_RATE` 180, because SmartMatrix
+     lowers the rate to fit the calc budget. Less calc CPU means a lower refresh (more visible flicker, worse on camera).
    - Add ETag/304 handling for the embedded UI (`webserver.cpp` `ServeEmbeddedFile`).
 
 ### Phase 3: Restructure for the fork (≈2–4 days, after Phase 2)
@@ -397,7 +399,7 @@ As built, this is a `Makefile` (run `make` to list tasks), not a `justfile`. The
 | F8 | Ring-buffer wrap bug drops incoming frames | `ledbuffer.cpp:186-197` | P2 | S |
 | F9 | Short-packet underflow; unlocked buffer peek | `network.cpp:612-618`, `drawing.cpp:186` | P2 | S |
 | F10 | Palette `fromJson` has no bounds check | `jsonserializer.cpp:139` | P2 | S |
-| F11 | Logging blocks on `Serial.flush()` under a mutex, including on the draw task | `console.cpp:170`, `taskmgr.cpp:222` | P2 | S |
+| F11 | ✔ Logging blocks on `Serial.flush()` under a mutex, including on the draw task (2026-12-05: flush is outside the mutex now; at the default level the board logs one ~300-char status line every 5 s from the main loop, ~26 ms of flush off the draw path. Not worth a compile-time level) | `console.cpp:170`, `taskmgr.cpp:222` | P2 | S |
 | F12 | `delay(3000)` inside an async_tcp callback | `webserver.cpp:779,798` | P2 | S |
 | F13 | Unauthenticated telnet CLI (`cat` exposes API keys, `reboot`, `clearsettings`) | `debug_cli.cpp:559-561` | P2 | S |
 | F14 | Flash wear: `current.cfg` written on every rotation and every boot | `effectmanager.cpp:497`, `main.cpp:609` | P3 | S |
@@ -417,7 +419,7 @@ As built, this is a `Makefile` (run `make` to list tasks), not a `justfile`. The
 | U7 | `hasValidation` and `/settings/validated` unused | `configDialog.jsx:255` | P1 | S |
 | U8 | No responsive layout; gear button is hover-only (unusable on touch) | `styles.css:275-279` | P1 | M |
 | U9 | WS never falls back to polling and never surfaces errors | `effectsContext.jsx:43-48,91-95` | P2 | S |
-| U10 | One slow client makes every client miss WS updates | `websocketserver.h:88-106` | P2 | S |
+| U10 | ✔ One slow client makes every client miss WS updates (fixed 2026-12-05: effect events always sent; frames skip only for the full client) | `websocketserver.h:88-106` | P2 | S |
 | U11 | Hidden tabs keep polling stats | `stats.jsx:24-33` | P2 | S |
 | U12 | Preview re-creates the rAF loop and allocates per tick | `previewDialog.jsx:28`, `canvasHook.jsx:24` | P2 | S |
 | U13 | `ConfigDialog` stores JSX in state; two lint warnings are real bugs | `configDialog.jsx:59,70,239` | P2 | M |
