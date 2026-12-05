@@ -1,18 +1,18 @@
 # NightDriverStrip — Claude Code Guide
 
-> **Starting a session? Read [`docs/STATUS.md`](docs/STATUS.md) first.** It is the hand-off: current state, what is
-> verified vs. not (Phase 2 firmware has NOT run on hardware yet), and the next steps in order. Update it at the end of
-> every session.
+> **Starting a session? Read [`docs/STATUS.md`](docs/STATUS.md) first, then run `make doctor`.** STATUS.md is the
+> hand-off: current state, what is verified vs. not, and the next steps in order. Update it at the end of every session.
 
-Personal fork of [Dave Plummer's NightDriverStrip](https://github.com/PlummersSoftwareLLC/NightDriverStrip):
+Todd's own project, built on [Dave Plummer's NightDriverStrip](https://github.com/PlummersSoftwareLLC/NightDriverStrip)
+(GPL-3.0; keep the attribution and COPYING.txt). It is independent: not a fork anymore, nothing goes back upstream, and
+there is no `upstream` remote. The original is only referenced through tag `upstream-cut-2026-12` (last shared commit).
 ESP32 firmware (PlatformIO + Arduino + FastLED) for addressable LED strips and matrices, plus a Preact web UI
 served from the device. The primary target is the author's **Mesmerizer** (64×32 HUB75) at `mesmerizer.local`
 (mDNS; the DHCP address changes, it was `192.168.4.24` on 2026-12-04).
 
-Related docs: `README.md` (fork overview, board, roadmap), `docs/FORK_PLAN.md` (whole-repo review and phased plan;
-the fork no longer tracks upstream, cut at tag `upstream-cut-2026-12`), `docs/REST_API.md` (device HTTP/WebSocket API),
-`docs/CODEBASE_INTRO.md` (architecture tour), `docs/CONTRIBUTING.md` (upstream style rules), `docs/REVIEW.md` (UI review
-history), `docs/UPSTREAM_README.md` (Dave's original README: feature defines, JSON persistence notes, etc.),
+Related docs: `README.md` (overview, board, roadmap), `docs/PLAN.md` (whole-repo review and phased plan), `docs/REST_API.md` (device HTTP/WebSocket API),
+`docs/CODEBASE_INTRO.md` (architecture tour), `docs/CONTRIBUTING.md` (original C++ style rules), `docs/REVIEW.md` (UI review
+history), `docs/ORIGINAL_README.md` (Dave's original README: feature defines, JSON persistence notes, etc.),
 `docs/BACKUP.md` (backup layers and restore; take `make backup-device`, and `make flash-dump` when on USB, before
 flashing), `docs/OWNER_TODO.md` (items that need the owner: GitHub settings, flashing, decisions; add to it rather than burying them in chat).
 
@@ -25,18 +25,18 @@ flashing), `docs/OWNER_TODO.md` (items that need the owner: GitHub settings, fla
 | `include/effects/strip/` | Strip effects |
 | `src/effects.cpp` | Effect includes + `LoadEffectFactories()` registration |
 | `site/` | Web UI (Preact + Vite). See "Web UI" below |
-| `platformio.ini` | `mesmerizer` (OTA) and `mesmerizer_usb` (serial). Exact-pinned platform and libs. Upstream's ~50 envs: `git show upstream-cut-2026-12:platformio.ini` |
+| `platformio.ini` | `mesmerizer` (OTA) and `mesmerizer_usb` (serial). Exact-pinned platform and libs. The original's ~50 envs: `git show upstream-cut-2026-12:platformio.ini` |
 | `tools/` | Build helpers run by PlatformIO: `build_timestamp.py` (generates the git-ignored `include/build_timestamp.h`; runs first), `bake_site.py` (builds the UI into firmware), `merge_image.py` (`merged_image.bin` for USB recovery), `install_intelhex.py`. Also `nightdriver_client.py` (device CLI client), `gen-tz-json.py`, `macro_snapshot.py` (before/after macro + disassembly snapshots to prove a dead-code removal changes nothing) |
 | `config/` | `partitions_custom_8M.csv` (2×3.2 MB OTA + SPIFFS), `timezones.json` |
 | `include/secrets.h` | Wi-Fi credentials. **Git-ignored**; copy from `include/secrets.example.h` |
-| `docs/` | Plan, API, architecture and archived upstream docs |
+| `docs/` | Status/hand-off, plan, backup, API, architecture, and the archived original README |
 | `devices.example.ini` | Template for git-ignored `*.local.ini` (per-board upload port, OTA password, extra envs) |
 | `3DModel/`, `samples/` | Mesmerizer stand STL/gcode; Python senders for the incoming-frames socket |
 
 ## Build & Flash
 
-`make` lists the admin tasks (`build`, `ota`, `usb`, `monitor`, `ui`, `check`, `ide`, `release`, `recover`, `status`,
-`effects`); they wrap these commands:
+`make` lists the admin tasks; `make doctor` checks everything (tools, board, git, backups, CI). The VS Code PlatformIO
+extension is not used: PlatformIO is just the Homebrew `pio` command line tool that the `make` targets wrap:
 
 ```bash
 pio run -e mesmerizer                      # build (also builds the web UI — see below)
@@ -77,7 +77,7 @@ per-effect settings, user copies) is **merged** with the `RegisterAll()` list on
 plus constructor arguments). New entries are appended to the device's list, removed ones dropped, and the saved order is
 kept, so adding effects anywhere in `RegisterAll()` no longer wipes settings. Changing an entry's constructor arguments
 makes it a new entry (its saved settings reset). `current.cfg` stores the index and the effect name. Config files are
-written atomically (`WriteFileAtomically`: `.tmp` + rename). Upstream's version discarded the whole file whenever
+written atomically (`WriteFileAtomically`: `.tmp` + rename). The original project's version discarded the whole file whenever
 the effect set changed.
 A `customeffects.h`, if present, overrides the standard set (checked first).
 
@@ -118,14 +118,14 @@ Mesmerizer: 64×32, `MATRIX_CENTER_X=31`, `MATRIX_CENTER_Y=16`.
 
 Utilities: `random(min, max)` ([min,max)), `random8()`, `random16(n)`, `beatsin8(bpm, lo, hi)`, `sin8/cos8` (0–255 in/out).
 
-### Fork-added effects
+### Effects added in this project
 
-`PatternSMSnow` is the only effect authored in this fork (60 particles, pale ice-blue, 5-px cross for large flakes).
-The other `PatternSM*` headers (AmberRain, Fire2021, …) came from upstream contributors.
+`PatternSMSnow` is the only effect authored here (60 particles, pale ice-blue, 5-px cross for large flakes).
+The other `PatternSM*` headers (AmberRain, Fire2021, …) came from the original project's contributors.
 
 ## Web UI (`site/`)
 
-Preact 10 + Vite (Node 18+ recommended), imports written as `react`/`react-dom` and aliased to Preact by `@preact/preset-vite`.
+Preact 10 + Vite 8 (Node 20.19+ or 22.12+; CI uses 22), imports written as `react`/`react-dom` and aliased to Preact by `@preact/preset-vite`.
 
 ```bash
 cd site

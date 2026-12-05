@@ -1,4 +1,8 @@
-# Fork Plan — Deep Review & Reorganization (2026-12-04)
+# Plan — Deep Review & Reorganization (2026-12-04)
+
+> Written when this was still a GitHub fork of Dave Plummer's NightDriverStrip; "fork" and "upstream" below refer to
+> that period. It is now an independent project: the `upstream` remote was removed on 2026-12-05, and tag
+> `upstream-cut-2026-12` marks the last shared commit. Current state and next steps: [STATUS.md](STATUS.md).
 
 Whole-repo review at `main` (`629091d3`). It covers the firmware, the web UI, build/config, tooling, CI, and the relationship with upstream.
 It complements `REVIEW.md`, which tracks the earlier UI and web-surface passes.
@@ -84,7 +88,7 @@ The real problems sit in four places:
 - **`build_timestamp.h`:** stays in `include/`, because `vite.config.mjs` reads it, but it is now generated and git-ignored. It is written only by `build_timestamp.py`, which runs first. The UI bundle and firmware now carry the same build time (verified).
 - **`bake_site.py`:** the "skip if unchanged" idea was **dropped**. The bundle embeds the firmware build time, so skipping would bring back the mismatch, and the Vite build takes about 2 s. It skips only for `compiledb`/`clean`.
 - **Deletions:** everything in item 5 except `3DModel/` (the Mesmerizer stand: your hardware) and `samples/` (frame senders for the incoming-socket server, which is still compiled in; decide in Phase 2 #6). Also deleted `show_envs.py`, `check_syntax.py`, `audit_*.py`, the Postman collection, `config/feature_flags.json`, `config/ci_exclude.json` and `data/`.
-- **Docs:** reference docs moved to `docs/`. Dave's original README moved intact to `docs/UPSTREAM_README.md`, and the top-level README is now fork-only.
+- **Docs:** reference docs moved to `docs/`. Dave's original README moved intact to `docs/ORIGINAL_README.md`, and the top-level README is now fork-only.
 - **Device address:** the board's DHCP IP moved (.36 → .24), so everything now uses `mesmerizer.local`.
   - macOS waits about 5 s for an IPv6 (AAAA) answer the ESP32 never sends. The Vite dev server therefore resolves the name to IPv4 once at startup (`__DEV_DEVICE_ADDRESS__`), and the Makefile uses `curl -4`. espota is IPv4-only and unaffected.
   - The firmware-side fix is Phase 2 #5.

@@ -1,16 +1,27 @@
 # Owner To-Do
 
 Things that need the owner: GitHub settings, hardware, local machine setup, or decisions.
-Everything else is tracked in [FORK_PLAN.md](FORK_PLAN.md). Tick items off here when done.
+Everything else is tracked in [PLAN.md](PLAN.md). Tick items off here when done.
 
 _Last updated 2026-12-04._
 
 ## Now
 
+- [ ] **Remove the GitHub "forked from" link** (web UI only; GitHub has no API for it, and it is permanent):
+  1. Open <https://github.com/todddube/NightDriverStrip/settings>.
+  2. In **Danger Zone** at the bottom, click **Leave fork network**.
+  3. Type `todddube/NightDriverStrip` to confirm.
+  - Eligibility checked 2026-12-05: public, 51 MB, no child forks, 0 stars, 0 issues.
+  - Kept: all commits, tags, branches, Actions settings and secrets.
+  - Lost: the 3 closed Dependabot pull requests and the "forked from" banner.
+  - Done locally already: the `upstream` remote was removed, and the docs no longer describe this as a fork.
+  - Then tell Claude, who will confirm with `gh api repos/todddube/NightDriverStrip --jq .fork` (should be `false`) and
+    retest CI on push (forks restrict push-triggered workflows, so this may also fix the next item).
 - [ ] **Turn on CI for pushes.** The `CI` workflow runs when started by hand (Actions → CI → *Run workflow*, or
-      `gh workflow run CI.yml`), but has never started on a push to this fork.
-  - Open <https://github.com/todddube/NightDriverStrip/actions>. If a banner says workflows are disabled for this
-    fork, enable them.
+      `gh workflow run CI.yml -R todddube/NightDriverStrip`), but has never started on a push.
+  - Try "Leave fork network" first (above).
+  - If pushes still don't trigger it, open <https://github.com/todddube/NightDriverStrip/actions> and enable workflows
+    if a banner says they are disabled.
   - Then check *Settings → Actions → General*: "Allow all actions" is already set.
   - Verify with any non-docs push. The run should appear without a manual trigger.
   - Status 2026-12-04: GitHub records the pushes (activity API) but creates no runs. Disabling and re-enabling the

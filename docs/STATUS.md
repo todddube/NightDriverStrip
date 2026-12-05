@@ -1,13 +1,22 @@
 # Session Status — read this first
 
-**Last updated:** 2026-12-04, end of session. **HEAD:** `aedbb1a4` on `main`, pushed to `origin` (todddube/NightDriverStrip).
-The tree is clean. The last CI run (`be93eeb3`, started manually) passed both jobs.
+**Last updated:** 2026-12-05. Everything is committed and pushed to `origin` (todddube/NightDriverStrip); run
+`make doctor` for the live picture (tools, board firmware, git, backups, CI).
 
 This is the hand-off for the next working session: where things stand, what is verified, and what to do next, in order.
-Background: [FORK_PLAN.md](FORK_PLAN.md) (full review + phases), [OWNER_TODO.md](OWNER_TODO.md) (owner-only items),
+Background: [PLAN.md](PLAN.md) (full review + phases), [OWNER_TODO.md](OWNER_TODO.md) (owner-only items),
 [BACKUP.md](BACKUP.md) (backup/restore).
 
 ## Where we are
+
+**2026-12-05:**
+- **Management simplified:** `make doctor` checks everything in one pass. The VS Code PlatformIO extension was
+  uninstalled; PlatformIO is now only the Homebrew `pio` command line tool behind `make`.
+- **Independent project:** the `upstream` remote was removed, and the docs no longer call this a fork. Renamed:
+  `docs/FORK_PLAN.md` → `docs/PLAN.md`, `docs/UPSTREAM_README.md` → `docs/ORIGINAL_README.md`. The GitHub "Leave fork
+  network" click is pending with the owner (OWNER_TODO.md).
+- **In progress / next:** GitHub-built release images (option 3) and CI on push (option 4; may be fixed by leaving the
+  fork network).
 
 **Update 2026-12-04 16:55:** the Phase 0–3 firmware (`e7282756`) is now **flashed and running** on the board. The
 automated checks passed (step 4); the visual and interactive checks are left to the owner.
@@ -15,7 +24,7 @@ automated checks passed (step 4); the visual and interactive checks are left to 
 | Phase | State |
 |---|---|
 | 0 · Safety | Done. Pinned deps; fixed the stoi reboot, fader blackout, preview socket leak, interval clear; reset confirmations |
-| 1 · Cut & slim | Done. Cut from upstream at tag `upstream-cut-2026-12`; `platformio.ini` has only `mesmerizer` + `mesmerizer_usb`; Makefile; clangd; lean CI; docs in `docs/` |
+| 1 · Cut & slim | Done. Split from the original project at tag `upstream-cut-2026-12`; `platformio.ini` has only `mesmerizer` + `mesmerizer_usb`; Makefile; clangd; lean CI; docs in `docs/` |
 | 2 · Firmware hardening | **Coded + reviewed, NOT run on hardware**: effect-list lock, merged + atomic persistence (`"fi"` factory IDs), 400/404 API, network-effect mutexes, NetworkReader lifetime, ring buffer / packets / palette / reset fixes |
 | 3 · Restructure | Web UI items done and browser-verified. Display subsystem and other projects' effect lists removed. Firmware metadata/IDs and the board profile are **held until the Phase 2 board test** |
 | Backup | **Complete** for 2026-12-04: git tag `backup/pre-2026-12-04` → `629091d3`, bundle, settings JSON, rebuilt firmware, and a **verified bit-exact 8 MB USB flash dump** (see BACKUP.md) |
@@ -71,4 +80,4 @@ automated checks passed (step 4); the visual and interactive checks are left to 
 - **Firmware checks:** `pio run -e mesmerizer` (or `make check` for everything). The UI needs `cd site && npm run lint
   && npm test` (lint must stay at 0 warnings; `exhaustive-deps` is an error).
 - **Commit style:** small, focused commits with explanatory messages, pushed to `origin` after each step (the owner
-  asked for this). Never push to `upstream`.
+  asked for this). There is no `upstream` remote anymore; this is an independent project.

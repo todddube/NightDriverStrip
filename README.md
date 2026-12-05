@@ -1,13 +1,17 @@
-# Todd Dube's Fork of NightDriverStrip <!-- omit in toc -->
+# Todd Dube's NightDriverStrip (Mesmerizer) <!-- omit in toc -->
 
-> **This is a personal fork** of [Dave Plummer's NightDriverStrip](https://github.com/PlummersSoftwareLLC/NightDriverStrip).
-> Dave's original README is kept in [docs/UPSTREAM_README.md](docs/UPSTREAM_README.md).
+> **My own project for my Mesmerizer**, built on [Dave Plummer's NightDriverStrip](https://github.com/PlummersSoftwareLLC/NightDriverStrip)
+> (GPL-3.0, see [COPYING.txt](COPYING.txt)). It is maintained independently: since December 2026 it no longer follows the
+> original project and nothing here is meant to go back to it. Dave's original README is kept in
+> [docs/ORIGINAL_README.md](docs/ORIGINAL_README.md).
 
-**Documentation:** [docs/STATUS.md](docs/STATUS.md) (where things stand, next steps) · [docs/FORK_PLAN.md](docs/FORK_PLAN.md) (review and roadmap) ·
+**Start here:** `make doctor` checks tools, the board, git, backups and CI in one go; `make` lists every task.
+
+**Documentation:** [docs/STATUS.md](docs/STATUS.md) (where things stand, next steps) · [docs/PLAN.md](docs/PLAN.md) (review and roadmap) ·
 [docs/REST_API.md](docs/REST_API.md) (device HTTP/WebSocket API) ·
 [docs/CODEBASE_INTRO.md](docs/CODEBASE_INTRO.md) (architecture tour) ·
 [site/README.md](site/README.md) (web UI) · [CLAUDE.md](CLAUDE.md) (source map and conventions) ·
-[docs/REVIEW.md](docs/REVIEW.md) (UI review history) · [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) (upstream style rules) ·
+[docs/REVIEW.md](docs/REVIEW.md) (UI review history) · [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) (the original project's C++ style rules) ·
 **[docs/OWNER_TODO.md](docs/OWNER_TODO.md) (things that need me)** · [docs/BACKUP.md](docs/BACKUP.md) (backup & restore)
 
 ## A Note of Gratitude — Standing on the Shoulders of Dave Plummer
@@ -46,7 +50,7 @@ My device is a **Mesmerizer** on my home network at **<http://mesmerizer.local>*
 
 ### Working with the board
 
-Everyday tasks are in the `Makefile`; run `make` to list them. They wrap the `pio` CLI and npm, so the VS Code PlatformIO extension isn't needed (see [docs/FORK_PLAN.md §6](docs/FORK_PLAN.md) for the clangd IDE setup).
+Everyday tasks are in the `Makefile`; run `make` to list them. They wrap the `pio` CLI and npm, so the VS Code PlatformIO extension isn't needed (see [docs/PLAN.md §6](docs/PLAN.md) for the clangd IDE setup).
 
 | Task | Command |
 |------|---------|
@@ -64,13 +68,13 @@ The web UI is embedded in the firmware: every build rebuilds it (`tools/bake_sit
 
 > Everything uses the mDNS name `mesmerizer.local`, so a DHCP address change needs no edits. If mDNS isn't available, put the IP in `devices.local.ini` (`upload_port`) and `site/.env.local` (`VITE_DEVICE_IP`). A DHCP reservation on the router also works.
 
-## My Additions to This Fork
+## What's Different From the Original
 
-This fork is built on top of Dave's upstream codebase with personal customizations targeting the **Mesmerizer** (64×32 HUB75 LED matrix). My changes include:
+Built on Dave's codebase, customized for the **Mesmerizer** (64×32 HUB75 LED matrix). Changes include:
 
 ### New LED Effects (`PatternSM*`)
 
-Effects live in `include/effects/matrix/` and follow the `PatternSM` naming convention. Only **Snow** was written in this fork; the rest of the table are `PatternSM*` effects that ship in the upstream tree and are registered on the Mesmerizer:
+Effects live in `include/effects/matrix/` and follow the `PatternSM` naming convention. Only **Snow** was written for this project; the rest of the table are `PatternSM*` effects that ship in the upstream tree and are registered on the Mesmerizer:
 
 | Effect | File | Description |
 |--------|------|-------------|
@@ -99,31 +103,31 @@ Effects live in `include/effects/matrix/` and follow the `PatternSM` naming conv
 
 ### UI Overhaul
 
-The web UI (`site/`, Preact + Vite) has been redesigned: effect categories and search, grid/list/category views, drag-to-reorder, enabled/disabled sections, system/light/dark theme, firmware version display, and a dev banner (on localhost) that can build and upload from the browser. See `CLAUDE.md` for the source map, `docs/REVIEW.md` for the UI review history and `docs/FORK_PLAN.md` for the current plan.
+The web UI (`site/`, Preact + Vite) has been redesigned: effect categories and search, grid/list/category views, drag-to-reorder, enabled/disabled sections, system/light/dark theme, firmware version display, and a dev banner (on localhost) that can build and upload from the browser. See `CLAUDE.md` for the source map, `docs/REVIEW.md` for the UI review history and `docs/PLAN.md` for the current plan.
 
 ### Weather Integration
 
 Updated weather effect with improved data handling.
 
-## Fork Direction & Roadmap
+## Direction & Roadmap
 
-As of **December 2026** this fork **no longer tracks upstream**. It is being reshaped into a Mesmerizer-first project for my own hardware, and changes are not intended to go back upstream. The `upstream` remote is kept only for cherry-picking individual fixes by SHA.
+As of **December 2026** this is an **independent project**. It is being reshaped around my own hardware, and nothing is meant to go back to the original project. The local `upstream` remote was removed, and the GitHub "forked from" link is being removed (Leave fork network; see [docs/OWNER_TODO.md](docs/OWNER_TODO.md)).
 
 | Decision | Choice |
 |----------|--------|
-| Upstream | Cut loose after cherry-picking a short list of Mesmerizer-relevant fixes; the cut point gets the tag `upstream-cut-2026-12` |
+| Origin | Split off after cherry-picking a short list of Mesmerizer-relevant fixes. Tag `upstream-cut-2026-12` marks the last commit shared with the original project |
 | Hardware | `mesmerizer` is the primary target. More boards may be added later as small per-device envs (git-ignored `devices.local.ini`) |
-| Platform | Stay on `espressif32 @ 6.13.0` + SmartMatrix for now. The upstream move to pioarduino (Arduino core 3.x) + HUB75-DMA is deferred, and will be done deliberately rather than through a merge |
+| Platform | Stay on `espressif32 @ 6.13.0` + SmartMatrix for now. The original project's move to pioarduino (Arduino core 3.x) + HUB75-DMA is deferred, and will be done deliberately rather than through a merge |
 | Dependencies | Platform and libraries are **pinned exactly** in `platformio.ini` (FastLED 3.10.4+ breaks the build) |
-| Tooling | `pio` CLI + a task runner, with clangd for IDE support. The VS Code PlatformIO extension is optional |
+| Tooling | `make` on top of the PlatformIO command line tool (Homebrew), with clangd for IDE support. The VS Code PlatformIO extension is not used (uninstalled) |
 
-The full review and phased plan live in **[docs/FORK_PLAN.md](docs/FORK_PLAN.md)**, which covers the firmware, web UI, build/CI, upstream cherry-picks and admin workflow, with findings referenced by `file:line`. Earlier web-UI review passes are tracked in [docs/REVIEW.md](docs/REVIEW.md).
+The full review and phased plan live in **[docs/PLAN.md](docs/PLAN.md)**, which covers the firmware, web UI, build/CI, the split from the original project and the admin workflow, with findings referenced by `file:line`. Earlier web-UI review passes are tracked in [docs/REVIEW.md](docs/REVIEW.md).
 
 | Phase | Scope | Status |
 |-------|-------|--------|
 | 0 · Safety | Pin deps; fix the reboot-on-bad-input crash, the effect fader, the live-preview socket leak and the interval-clear bug; confirmations on destructive resets; move the repo out of iCloud | Done (Dec 2026); repo move pending |
-| 1 · Cut & slim | Upstream cherry-picks + tag, slim `platformio.ini` (`mesmerizer`, `mesmerizer_usb`), generated `build_timestamp.h`, lean CI, `Makefile` + clangd, docs in `docs/`, web installer and unused tooling removed | Done (Dec 2026) |
-| 2 · Firmware hardening | Effect-list lock, merged + atomic persistence, 400/404 from the API, thread-safe network effects, ring buffer / reset / packet fixes | Code done (Dec 2026); **needs a board test**. Server trimming and perf pass wait on the board |
-| 3 · Restructure | UI fixes (countdown, polling, preview, dialogs, phone layout, validated settings, lint at 0); display subsystem and other projects' effect lists removed (~4.9k lines) | UI done; firmware metadata/IDs and board profile wait on the Phase 2 board test |
+| 1 · Cut & slim | Cherry-picks from the original + tag, slim `platformio.ini` (`mesmerizer`, `mesmerizer_usb`), generated `build_timestamp.h`, lean CI, `Makefile` + clangd, docs in `docs/`, web installer and unused tooling removed | Done (Dec 2026) |
+| 2 · Firmware hardening | Effect-list lock, merged + atomic persistence, 400/404 from the API, thread-safe network effects, ring buffer / reset / packet fixes | **Flashed 2026-12-04**, automated checks passed; visual checks in OWNER_TODO. Server trimming and perf pass next |
+| 3 · Restructure | UI fixes (countdown, polling, preview, dialogs, phone layout, validated settings, lint at 0); display subsystem and other projects' effect lists removed (~4.9k lines); `make doctor` | UI done and running on the board; firmware metadata/IDs and board profile next |
 
 > **Effect settings survive firmware changes (Phase 2):** the saved effect list is merged with the built-in one on boot. New effects are appended, removed ones are dropped, and your order, enabled flags and settings are kept. Before this, adding any effect reset all of them. The first boot of this firmware migrates the existing `effects.cfg` (see [docs/OWNER_TODO.md](docs/OWNER_TODO.md) for what to check).
