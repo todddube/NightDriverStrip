@@ -30,7 +30,8 @@ it exists because of him. [See the thank-you below.](#thank-you-dave)
 - **Settings that survive updates.** Adding or removing effects no longer resets your effect order, on/off choices or
   per-effect settings. Config files are written crash-safe.
 - **Hardened firmware.** The effect list is locked against concurrent changes, the API returns real errors, bad input no
-  longer reboots the board, and the network effects are thread-safe.
+  longer reboots the board, and the network effects are thread-safe. Effects have stable ids, so two open browser tabs
+  can't make each other act on the wrong effect, and `mesmerizer.local` resolves instantly (it used to take 5 s on a Mac).
 - **Simple management.** `make` wraps everything. `make doctor` checks the whole setup, and GitHub builds release
   images you can flash over Wi-Fi without a toolchain.
 - **Backups.** A settings export/restore over the network, and full flash dumps over USB.
@@ -182,7 +183,7 @@ Where things stand right now, and what's next, is in **[docs/STATUS.md](docs/STA
 | 0 · Safety | Pinned dependencies; fixed the bad-input reboot, the 4-second blackout between effects, a leaking live preview and a stuck rotation | Done |
 | 1 · Make it mine | Split from the original project, one board target, `make`, lean CI, docs reorganized | Done |
 | 2 · Firmware hardening | Effect-list lock, merged and crash-safe settings, real API errors, thread-safe network effects | Done, running on the board |
-| 3 · Restructure | New web UI work, dead code removed (~5k lines), `make doctor`, GitHub releases | In progress |
+| 3 · Restructure | New web UI, dead code removed (~5.6k lines, proven unchanged), stable effect ids, fast mDNS, PSRAM tuning, `make doctor`, GitHub releases | Mostly done; board-profile header left |
 
 The full review that started all this, with findings down to the file and line, is in [docs/PLAN.md](docs/PLAN.md).
 

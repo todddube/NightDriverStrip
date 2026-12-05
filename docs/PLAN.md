@@ -232,7 +232,9 @@ against the board, with device writes intercepted.
    - `SettingSpec` already exists. Expose `/settings/schema` and drive one generic settings form from it.
    - Route `hasValidation` fields to `/settings/validated`; the UI never uses it today (`configDialog.jsx:255`).
    - JSON-encode arrays (`api/device.js:19`).
-4. **UI restructure:**
+4. **UI restructure:** *(2026-12-05: done in substance. The countdown, reconnect/polling fallback, modals, phone layout and
+   bundle items are in; the single effects reducer was skipped: `effectsContext.jsx` already covers its behaviour, and
+   folding it into a reducer now would be churn. Hash routes and `@ts-check` remain optional.)*
    - One tested effects reducer, fed by both REST and WebSocket messages, that stores `remainingUntil` as an absolute timestamp. This fixes the countdown freeze, where the WS `currentEffectIndex` message has no remaining time.
    - Hash routes `#/effects`, `#/stats`, `#/device` in place of the panel toggles.
    - Responsive breakpoints; there are none today.
