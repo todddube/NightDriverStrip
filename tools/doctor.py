@@ -203,7 +203,7 @@ def check_backups():
 
 def origin_repo():
     # owner/name of the origin remote. Passed to gh explicitly: in a repo with several remotes
-    # (or a GitHub fork) gh can otherwise default to another repository.
+    # gh can otherwise default to another repository.
     code, url = run("git", "remote", "get-url", "origin")
     m = re.search(r"github\.com[:/]([^/]+/[^/.]+)", url) if code == 0 else None
     return m.group(1) if m else None

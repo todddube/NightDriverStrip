@@ -13,14 +13,14 @@ Background: [PLAN.md](PLAN.md) (full review + phases), [OWNER_TODO.md](OWNER_TOD
 - **Management simplified:** `make doctor` checks everything in one pass. The VS Code PlatformIO extension was
   uninstalled; PlatformIO is now only the Homebrew `pio` command line tool behind `make`.
 - **Independent project:** the `upstream` remote was removed, and the docs no longer call this a fork. Renamed:
-  `docs/FORK_PLAN.md` → `docs/PLAN.md`, `docs/UPSTREAM_README.md` → `docs/ORIGINAL_README.md`. The GitHub "Leave fork
-  network" click is pending with the owner (OWNER_TODO.md).
+  `docs/FORK_PLAN.md` → `docs/PLAN.md`, `docs/UPSTREAM_README.md` → `docs/ORIGINAL_README.md`. On GitHub the repository
+  left the fork network on 2026-12-05 (`fork: false`).
 - **Releases:** GitHub builds them now. `make publish` → <https://github.com/todddube/NightDriverStrip/releases>. The
   first is `v2026.12.05` (`a12c7521`); `make fetch-release` downloaded it and its checksums verified. `make ota-release`
   (flashing a release over Wi-Fi) is built but not yet run on the board.
 - **CI on push:** working (`a12c7521` started CI by itself).
-- **Next:** the owner clicks "Leave fork network" and does the visual checks. Then Phase 3 firmware (effect metadata
-  and stable IDs, board profile).
+- **Next:** the owner's visual checks. Claude is working on: an `ota-release` board test, a perf pass (PSRAM
+  errata flag), the mDNS stall, and stable effect IDs.
 
 **Update 2026-12-04 16:55:** the Phase 0–3 firmware (`e7282756`) is now **flashed and running** on the board. The
 automated checks passed (step 4); the visual and interactive checks are left to the owner.

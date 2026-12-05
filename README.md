@@ -114,7 +114,7 @@ Updated weather effect with improved data handling.
 
 ## Direction & Roadmap
 
-As of **December 2026** this is an **independent project**. It is being reshaped around my own hardware, and nothing is meant to go back to the original project. The local `upstream` remote was removed, and the GitHub "forked from" link is being removed (Leave fork network; see [docs/OWNER_TODO.md](docs/OWNER_TODO.md)).
+As of **December 2026** this is an **independent project**. It is being reshaped around my own hardware, and nothing is meant to go back to the original project. The local `upstream` remote was removed, and on 2026-12-05 the repository left GitHub's fork network, so it is no longer shown as "forked from".
 
 | Decision | Choice |
 |----------|--------|

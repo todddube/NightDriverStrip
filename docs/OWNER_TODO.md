@@ -7,16 +7,8 @@ _Last updated 2026-12-04._
 
 ## Now
 
-- [ ] **Remove the GitHub "forked from" link** (web UI only; GitHub has no API for it, and it is permanent):
-  1. Open <https://github.com/todddube/NightDriverStrip/settings>.
-  2. In **Danger Zone** at the bottom, click **Leave fork network**.
-  3. Type `todddube/NightDriverStrip` to confirm.
-  - Eligibility checked 2026-12-05: public, 51 MB, no child forks, 0 stars, 0 issues.
-  - Kept: all commits, tags, branches, Actions settings and secrets.
-  - Lost: the 3 closed Dependabot pull requests and the "forked from" banner.
-  - Done locally already: the `upstream` remote was removed, and the docs no longer describe this as a fork.
-  - Then tell Claude, who will confirm with `gh api repos/todddube/NightDriverStrip --jq .fork` (should be `false`) and
-    retest CI on push (forks restrict push-triggered workflows, so this may also fix the next item).
+- [x] **Left the fork network** (2026-12-05). GitHub reports `fork: false` with no parent; CI, Releases and the
+      workflows are intact.
 - [x] **CI on push:** working. Commit `a12c7521` (2026-12-05) started CI by itself and passed. Pushes that only touch
       `*.md` files are skipped on purpose (`paths-ignore`).
 - [x] **Bit-exact backup first (USB):** done 2026-12-04, `make flash-dump PORT=/dev/cu.usbserial-21201 BAUD=230400`
