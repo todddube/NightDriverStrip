@@ -114,6 +114,21 @@ def local_build_timestamp():
     return m.group(1) if m else None
 
 
+def release_with_build(build_info):
+    """Tag of the GitHub release whose notes name this build timestamp (release.yml writes it), if any."""
+    repo = origin_repo()
+    if not repo or not build_info:
+        return None
+    code, out = run("gh", "release", "list", "-R", repo, "-L", "10", "--json", "tagName", timeout=20)
+    if code != 0:
+        return None
+    for rel in json.loads(out or "[]"):
+        code, body = run("gh", "release", "view", rel["tagName"], "-R", repo, "--json", "body", "-q", ".body", timeout=20)
+        if code == 0 and f"build `{build_info}`" in body:
+            return rel["tagName"]
+    return None
+
+
 def check_board(host):
     section(f"Board ({host})")
     try:
@@ -133,8 +148,11 @@ def check_board(host):
 
     running = stats.get("BUILD_INFO")
     local = local_build_timestamp()
+    release = release_with_build(running)
     if local and running == local:
         report(OK, "firmware", f"runs your latest local build ({running})")
+    elif release:
+        report(OK, "firmware", f"runs GitHub release {release} ({running})")
     elif local:
         report(WARN, "firmware", f"board runs {running}, last local build is {local}", "make ota  (if the local build is the one you want)")
     else:

@@ -17,7 +17,8 @@ Background: [PLAN.md](PLAN.md) (full review + phases), [OWNER_TODO.md](OWNER_TOD
   left the fork network on 2026-12-05 (`fork: false`).
 - **Releases:** GitHub builds them now. `make publish` → <https://github.com/todddube/NightDriverStrip/releases>. The
   first is `v2026.12.05` (`a12c7521`); `make fetch-release` downloaded it and its checksums verified. `make ota-release`
-  (flashing a release over Wi-Fi) is built but not yet run on the board.
+  was **verified on the board** (2026-12-05 09:25): the release build came back on Wi-Fi using the stored credentials,
+  and its settings matched the snapshot taken before. The board now runs release `v2026.12.05`.
 - **CI on push:** working (`a12c7521` started CI by itself).
 - **Next:** the owner's visual checks. Claude is working on: an `ota-release` board test, a perf pass (PSRAM
   errata flag), the mDNS stall, and stable effect IDs.
