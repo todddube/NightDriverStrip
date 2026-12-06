@@ -20,6 +20,11 @@ const EffectsProvider = ({ children }) => {
     const [remainingUntil,    setRemainingUntil]    = useState(null);
     const [currentEffect,     setCurrentEffect]     = useState(0);
     const [error,             setError]             = useState(null);   // last failure talking to the device
+    // A firmware upload in progress, pushed by the device on /ws/effects: { progress, restarting } while it
+    // runs, { error } if it failed, null otherwise. The device pauses its effects meanwhile.
+    const [deviceUpdate,      setDeviceUpdate]      = useState(null);
+    const updateRef = useRef(null);
+    const setUpdate = u => { updateRef.current = u; setDeviceUpdate(u); };
 
     const { effectsSocket } = useContext(StatsContext);
     const ws = useRef(null);
@@ -83,6 +88,8 @@ const EffectsProvider = ({ children }) => {
                 opened = true;
                 failures = 0;
                 setSocketDown(false);
+                // Back after an update's reboot (or the upload stopped while we were away)
+                if (updateRef.current) setUpdate(null);
                 // Refresh full list when WebSocket connects (or reconnects)
                 fetchEffects();
             };
@@ -90,6 +97,16 @@ const EffectsProvider = ({ children }) => {
             sock.onmessage = (event) => {
                 try {
                     const u = JSON.parse(event.data);
+                    if (u.update) {
+                        if (u.update.error) {
+                            setUpdate({ error: u.update.error });
+                            setTimeout(() => { if (updateRef.current?.error) setUpdate(null); }, 10000);
+                        } else if (u.update.active) {
+                            setUpdate({ progress: u.update.progress ?? 0 });
+                        } else {
+                            setUpdate(null);
+                        }
+                    }
                     if (u.currentEffectIndex !== undefined) setCurrentEffect(u.currentEffectIndex);
                     if (u.interval !== undefined) {
                         setActiveInterval(u.interval);
@@ -117,6 +134,9 @@ const EffectsProvider = ({ children }) => {
             // to polling and report it, instead of silently showing stale state forever.
             sock.onclose = () => {
                 if (intentionalClose) return;
+                // The device reboots into the new firmware at the end of an upload
+                if (updateRef.current && !updateRef.current.error)
+                    setUpdate({ ...updateRef.current, restarting: true });
                 if (!opened) failures++;
                 if (failures === WS_FAILURES_BEFORE_POLLING) {
                     // Polling takes over; its fetches report through `error` if the device is unreachable
@@ -144,7 +164,7 @@ const EffectsProvider = ({ children }) => {
     return (
         <EffectsContext.Provider value={{
             activeInterval, remainingInterval, remainingUntil, pinnedEffect,
-            currentEffect, effects, error,
+            currentEffect, effects, error, deviceUpdate,
             sync: fetchEffects,
         }}>
             {children}

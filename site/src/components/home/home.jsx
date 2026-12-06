@@ -39,7 +39,7 @@ const MainApp = ({ onSwitchToLite }) => {
         setShowSplash(false);
     }, []);
 
-    const { sync, error: effectsError } = useContext(EffectsContext);
+    const { sync, error: effectsError, deviceUpdate } = useContext(EffectsContext);
     const { framesSocket, buildInfo, flashVersion, error: statsError } = useContext(StatsContext);
     const deviceError = statsError ?? effectsError;
 
@@ -181,7 +181,8 @@ const MainApp = ({ onSwitchToLite }) => {
 
             {/* Main content */}
             <main className={`main-content${drawer ? ' open' : ''}`}>
-                {deviceError && <div className="device-error" role="status">Can't reach the device — retrying. ({deviceError})</div>}
+                {deviceUpdate && <UpdateBanner update={deviceUpdate} />}
+                {deviceError && !deviceUpdate && <div className="device-error" role="status">Can't reach the device — retrying. ({deviceError})</div>}
                 <DevBanner />
                 <StatsPanel  open={showStats} />
                 <DesignerPanel open={showDesign} addNotification={addNotification} />
@@ -211,6 +212,21 @@ const MainApp = ({ onSwitchToLite }) => {
             {settings && <ConfigDialog heading="Device Settings" open={settings} setOpen={setSettings} saveCallback={sync} />}
             {preview  && <PreviewDialog open={preview} onClose={() => setPreview(false)} />}
         </>
+    );
+};
+
+// Firmware upload in progress (pushed by the device). Effects on the panel are paused meanwhile.
+const UpdateBanner = ({ update }) => {
+    if (update.error)
+        return <div className="update-banner update-banner--error" role="alert">{update.error}</div>;
+    const text = update.restarting || update.progress >= 100
+        ? 'Firmware updated. The device is restarting…'
+        : `Updating firmware… ${update.progress}%. Effects are paused until it finishes.`;
+    return (
+        <div className="update-banner" role="status" aria-live="polite">
+            <span>{text}</span>
+            <div className="update-bar"><div className="update-bar-fill" style={{ width: `${update.progress ?? 100}%` }} /></div>
+        </div>
     );
 };
 

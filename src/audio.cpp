@@ -43,6 +43,7 @@
 #include "nd_network.h"
 #include "soundanalyzer.h"
 #include "time_utils.h"
+#include "values.h"
 
 // AudioSamplerTaskEntry
 // A background task that samples audio, computes the VU, stores it for effect use, etc.
@@ -58,6 +59,13 @@ void IRAM_ATTR AudioSamplerTaskEntry(void *)
 
     for (;;)
     {
+        // Pause sampling during a firmware update: the effects that use it are paused too
+        if (g_Values.UpdateStarted)
+        {
+            delay(250);
+            continue;
+        }
+
         auto lastFrame = millis();
 
         g_Analyzer.RunSamplerPass();

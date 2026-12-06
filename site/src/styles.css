@@ -1116,3 +1116,14 @@ button.fx-section-header:hover .fx-section-title { color: var(--accent); }
   .ec-gear { opacity: 0.8; width: 32px; height: 32px; top: 2px; right: 2px; }
 }
 .text-error { color: var(--error); }
+
+/* Firmware upload in progress (home.jsx UpdateBanner) */
+.update-banner {
+  display: flex; flex-direction: column; gap: 6px;
+  margin: 0 0 12px; padding: 10px 14px; border-radius: 8px; font-size: 13px;
+  color: var(--text); background: color-mix(in srgb, #d29922 14%, transparent);
+  border: 1px solid color-mix(in srgb, #d29922 45%, transparent);
+}
+.update-banner--error { background: color-mix(in srgb, #f85149 14%, transparent); border-color: color-mix(in srgb, #f85149 45%, transparent); }
+.update-bar      { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.update-bar-fill { height: 100%; background: #2ea043; transition: width 0.3s; }

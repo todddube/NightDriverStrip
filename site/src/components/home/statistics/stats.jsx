@@ -3,6 +3,7 @@ import Icon from '../../Icon';
 import SystemMonitor from './SystemMonitor';
 import Modal from '../../Modal';
 import { StatsContext } from '../../../context/statsContext';
+import { EffectsContext } from '../../../context/effectsContext';
 import { getJson } from '../../../api/device';
 import { usePersistedPrefs } from '../../../hook/usePersistedPrefs';
 import { usePageVisible } from '../../../hook/usePageVisible';
@@ -24,8 +25,11 @@ const StatsPanel = ({ open }) => {
     const visible = usePageVisible();
     const { heapSize, dmaSize, psRamSize, chipCores, chipModel, chipSpeed, codeSize, codeFree, flashSize, fsSize, fsUsed, buildInfo, flashVersion } = useContext(StatsContext);
 
+    const { deviceUpdate } = useContext(EffectsContext);
+    const updating = !!deviceUpdate && !deviceUpdate.error;
+
     useEffect(() => {
-        if (!open || !visible) return;     // no polling from a hidden tab
+        if (!open || !visible || updating) return;     // no polling from a hidden tab, or during a firmware upload
         const ctrl = new AbortController();
         getJson('/statistics/dynamic', undefined, { signal: ctrl.signal })
             .then(s => { setRawData(s); setPollError(null); })
@@ -33,7 +37,7 @@ const StatsPanel = ({ open }) => {
 
         const id = setTimeout(() => setLastRefresh(Date.now()), refreshRate * 1000);
         return () => { clearTimeout(id); ctrl.abort(); };
-    }, [refreshRate, lastRefresh, open, visible]);
+    }, [refreshRate, lastRefresh, open, visible, updating]);
 
     if (!open) return null;
 

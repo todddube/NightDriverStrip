@@ -111,6 +111,16 @@ public:
         _effectChangeSocket.textAll(str_sprintf("{\"effectsEnabledState\":[{\"index\":%zu,\"enabled\":%s}]}", effectIndex, newState ? "true" : "false"));
     }
 
+    // Firmware upload state for the web UI: {"update":{"active":true,"progress":42}}. Sent on start, on each
+    // whole-percent step and at the end or on error (about 100 small messages per upload).
+    void SendUpdateProgress(bool active, int progress, const char *error = nullptr)
+    {
+        if (error)
+            _effectChangeSocket.textAll(str_sprintf("{\"update\":{\"active\":false,\"error\":\"%s\"}}", error));
+        else
+            _effectChangeSocket.textAll(str_sprintf("{\"update\":{\"active\":%s,\"progress\":%d}}", active ? "true" : "false", progress));
+    }
+
     void OnIntervalChanged(uint interval) override
     {
         _effectChangeSocket.textAll(str_sprintf("{\"interval\":%u}", interval));

@@ -634,15 +634,40 @@ void SetupOTA(const String &strHostname)
     if (!strHostname.isEmpty()) ArduinoOTA.setHostname(strHostname.c_str());
     else                        ArduinoOTA.setMdnsEnabled(false);
 
+    // While an update runs, the draw loop shows an "UPDATING nn%" screen instead of effects and the audio
+    // sampler pauses (drawing.cpp, audio.cpp), so the upload gets the CPU; the web UI is told over /ws/effects.
+    static auto notifyWebUi = [](bool active, int progress, const char *error = nullptr)
+    {
+        #if EFFECTS_WEB_SOCKET_ENABLED
+            if (g_ptrSystem->HasWebSocketServer())
+                g_ptrSystem->GetWebSocketServer().SendUpdateProgress(active, progress, error);
+        #endif
+    };
+
     ArduinoOTA.onStart([]() {
+        g_Values.UpdateProgress = 0;
         g_Values.UpdateStarted = true;
         #if ENABLE_REMOTE
             g_ptrSystem->GetRemoteControl().end();
         #endif
+        debugW("OTA update started");
+        notifyWebUi(true, 0);
+    }).onProgress([](unsigned int progress, unsigned int total) {
+        const uint8_t percent = total ? (uint8_t)(100ULL * progress / total) : 0;
+        if (percent == g_Values.UpdateProgress)
+            return;
+        g_Values.UpdateProgress = percent;
+        notifyWebUi(true, percent);
     }).onEnd([]() {
+        // Leave UpdateStarted set: the device reboots into the new firmware right after this,
+        // and the panel keeps showing the update screen (at 100%) until it does.
+        g_Values.UpdateProgress = 100;
+        debugW("OTA update complete, rebooting");
+        notifyWebUi(true, 100);
+    }).onError([](ota_error_t error) {
         g_Values.UpdateStarted = false;
-    }).onError([](ota_error_t) {
-        g_Values.UpdateStarted = false;
+        debugW("OTA update failed (error %d); resuming effects", (int)error);
+        notifyWebUi(false, g_Values.UpdateProgress, "Update failed; the device kept its current firmware");
     });
 #ifdef OTA_PASSWORD
     // Optional: define OTA_PASSWORD (e.g. -DOTA_PASSWORD=\"secret\" in build_flags) to require a

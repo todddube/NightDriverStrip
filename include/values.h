@@ -42,7 +42,8 @@ struct Values
     float Brite = 0;
     uint32_t Watts = 0;
     uint32_t FPS = 0;                                                       // Our global framerate
-    bool UpdateStarted = false;                                             // Has an OTA update started?
+    volatile bool UpdateStarted = false;                                    // Has an OTA update started? (effects and audio pause)
+    volatile uint8_t UpdateProgress = 0;                                    // OTA progress, 0-100 (the panel and the web UI show it)
     uint8_t Fader = 255;
 #if USE_HUB75
     int MatrixPowerMilliwatts = 0;                                         // Matrix power draw in mw

@@ -43,6 +43,7 @@
 #include "systemcontainer.h"
 
 #include "effects/matrix/spectrumeffects.h"
+#include "FontGfx_apple5x7.h"
 
 static DRAM_ATTR CRGB l_SinglePixel = CRGB::Blue;
 static DRAM_ATTR uint64_t l_usLastWifiDraw = 0;
@@ -260,6 +261,43 @@ void ShowOnboardPixel()
     #endif
 }
 
+// DrawUpdateScreen
+//
+// Shown instead of the effects while a firmware upload runs: "UPDATING", the percentage and a bar.
+// Drawing it is cheap and it's only redrawn a few times a second, so the upload gets the CPU.
+
+#if USE_HUB75
+static void DrawUpdateScreen(GFXBase& graphics)
+{
+    const int progress = std::min<int>(g_Values.UpdateProgress, 100);
+    const int width    = graphics.width();
+    const int height   = graphics.height();
+
+    auto printCentered = [&](const String& text, int baselineY, CRGB color)
+    {
+        int16_t x1, y1;
+        uint16_t w, h;
+        graphics.getTextBounds(text, 0, baselineY, &x1, &y1, &w, &h);
+        graphics.setCursor((width - (int)w) / 2 - x1, baselineY);
+        graphics.setTextColor(GFXBase::to16bit(color));
+        graphics.print(text);
+    };
+
+    graphics.Clear();
+    graphics.setFont(&Apple5x7);
+    graphics.setTextWrap(false);
+    printCentered(progress >= 100 ? "RESTART" : "UPDATING", 9, CRGB(255, 140, 0));
+    printCentered(String(progress) + "%", 19, CRGB::White);
+
+    // Progress bar: a dim track with a green fill
+    const int barLeft = 4, barRight = width - 5, barTop = height - 8, barBottom = height - 5;
+    graphics.fillRectangle(barLeft, barTop, barRight + 1, barBottom + 1, CRGB(24, 24, 24));
+    const int fillRight = barLeft + (barRight - barLeft + 1) * progress / 100;
+    if (fillRight > barLeft)
+        graphics.fillRectangle(barLeft, barTop, fillRight, barBottom + 1, CRGB(0, 200, 60));
+}
+#endif
+
 // DrawLoopTaskEntry
 //
 // Main draw loop entry point
@@ -283,6 +321,24 @@ void IRAM_ATTR DrawLoopTaskEntry(void *)
     for (;;)
     {
         g_Values.AppTime.NewFrame();
+
+        // During a firmware upload, show its progress instead of running effects (they would only crawl
+        // and slow the upload). No new frames are reported, so the live preview goes quiet too.
+        if (g_Values.UpdateStarted)
+        {
+            #if USE_HUB75
+            {
+                auto graphics = g_ptrSystem->GetEffectManager().GetBaseGraphics()[0];
+                auto effectsLock = g_ptrSystem->GetEffectManager().LockEffects();
+                g_Values.Fader = 255;                           // in case an effect fade was under way
+                graphics->PrepareFrame();
+                DrawUpdateScreen(*graphics);
+                graphics->PostProcessFrame(NUM_LEDS, 0);
+            }
+            #endif
+            delay(250);
+            continue;
+        }
 
         uint16_t localPixelsDrawn   = 0;
         uint16_t wifiPixelsDrawn    = 0;
@@ -332,10 +388,5 @@ void IRAM_ATTR DrawLoopTaskEntry(void *)
         constexpr auto minimumDelay = 5;
         delay(std::max(minimumDelay, msUntilNextFrame));
 
-        // Once an OTA flash update has started, we don't want to hog the CPU or it goes quite slowly,
-        // so we'll slow down to share the CPU a bit once the update has begun
-
-        if (g_Values.UpdateStarted)
-            delay(500);
     }
 }
