@@ -497,22 +497,22 @@ public:
 
         // Draw the stock history graph
 
-        int x = 0;
         int y = 24;
-        int w = MATRIX_WIDTH;
-        int h = MATRIX_HEIGHT - y;
-        int n = std::min((uint)MATRIX_WIDTH, currentStock.points.size());
+        int h = MATRIX_HEIGHT - y - 1;      // y + h is the bottom row, so the lowest price stays on the panel
+        // The server sends points oldest first. Draw the most recent MATRIX_WIDTH of them left to right
+        // (oldest at the left). This used to draw point i at x = MATRIX_WIDTH-1-i, which mirrored the chart
+        // and, with more than MATRIX_WIDTH points, showed the oldest ones. From Dave's repo (PR #899).
+        const size_t pointsToDraw = std::min(static_cast<size_t>(MATRIX_WIDTH), currentStock.points.size());
 
-        if (n > 0)
+        if (pointsToDraw >= 2)
         {
             // We have the high and low data in the stock, but let's not trust it and calculate it ourselves
             // If this works, Davepl wrote it.  If not, Robert made me do it!
 
+            const size_t firstPointIndex = currentStock.points.size() - pointsToDraw;
             auto [minpoint, maxpoint] =
-                std::minmax_element(currentStock.points.begin(), currentStock.points.end(), [](const StockPoint& a, const StockPoint& b)
-                {
-                        return a.val < b.val;
-                });
+                std::minmax_element(currentStock.points.begin() + firstPointIndex, currentStock.points.end(),
+                                    [](const StockPoint& a, const StockPoint& b) { return a.val < b.val; });
 
             // We're comparing against the previous day's close, so make sure we include that in the range
             float min = std::min(minpoint->val, currentStock.previousClose);
@@ -521,20 +521,23 @@ public:
 
             if (range > 0.0f)
             {
-                float scale = range > 0.0f ? h / range : 0.0f;
+                float scale = h / range;
                 float breakeven = currentStock.previousClose;
                 float breakevenY = y + h - (breakeven - min) * scale;
 
-                for (int i = 0; i < n - 1; i++)
+                for (size_t i = 0; i < pointsToDraw - 1; i++)
                 {
-                    float x0 = MATRIX_WIDTH-1-i;
-                    float y0 = y + h - (currentStock.points[i].val - min) * scale;
-                    float x1 = x0;
-                    float y1 = y + h - (currentStock.points[i + 1].val - min) * scale;
+                    const StockPoint& p0 = currentStock.points[firstPointIndex + i];
+                    const StockPoint& p1 = currentStock.points[firstPointIndex + i + 1];
+
+                    float x0 = static_cast<float>(i)     * (MATRIX_WIDTH - 1) / static_cast<float>(pointsToDraw - 1);
+                    float x1 = static_cast<float>(i + 1) * (MATRIX_WIDTH - 1) / static_cast<float>(pointsToDraw - 1);
+                    float y0 = y + h - (p0.val - min) * scale;
+                    float y1 = y + h - (p1.val - min) * scale;
 
                     // Now draw from bottom up to breakeven in red, and from breakeven to top in green
 
-                    if (currentStock.points[i].val < breakeven)
+                    if (p0.val < breakeven)
                         g()->drawLine(x0, breakevenY, x1, y1, CRGB::Red);
                     else
                         g()->drawLine(x0, y0, x1, breakevenY, CRGB::Green);

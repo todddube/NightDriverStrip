@@ -74,7 +74,9 @@ class PatternWave : public EffectWithId<PatternWave>
 
     uint8_t rotation = 0;
 
-    uint8_t scale = 256 / MATRIX_WIDTH;
+    // quadwave8 returns 0..255; each orientation scales it to its own axis. (It used to divide by 256/MATRIX_WIDTH
+    // for both, giving 0..63 against a 32-row panel, so horizontal waves lost every point below row 31.)
+    static int ScaleTo(uint8_t wave, int maxCoord) { return (wave * maxCoord + 127) / 255; }
 
     uint8_t maxX = MATRIX_WIDTH - 1;
     uint8_t maxY = MATRIX_HEIGHT - 1;
@@ -108,7 +110,7 @@ public:
         switch (rotation) {
             case 0:
                 for (int x = 0; x < MATRIX_WIDTH; x++) {
-                    n = quadwave8(x * 2 + theta) / scale;
+                    n = ScaleTo(quadwave8(x * 2 + theta), maxY);
                     if (n < MATRIX_HEIGHT)
                     {
                         graphics->setPixel(x, n, graphics->ColorFromCurrentPalette(x + hue));
@@ -120,7 +122,7 @@ public:
 
             case 1:
                 for (int y = 0; y < MATRIX_HEIGHT; y++) {
-                    n = quadwave8(y * 2 + theta) / scale;
+                    n = ScaleTo(quadwave8(y * 2 + theta), maxX);
                     if (n < MATRIX_WIDTH)
                     {
                         graphics->setPixel(n, y, graphics->ColorFromCurrentPalette(y + hue));
@@ -132,7 +134,7 @@ public:
 
             case 2:
                 for (int x = 0; x < MATRIX_WIDTH; x++) {
-                    n = quadwave8(x * 2 - theta) / scale;
+                    n = ScaleTo(quadwave8(x * 2 - theta), maxY);
                     if (n < MATRIX_HEIGHT)
                     {
                         graphics->setPixel(x, n, graphics->ColorFromCurrentPalette(x + hue));
@@ -144,7 +146,7 @@ public:
 
             case 3:
                 for (int y = 0; y < MATRIX_HEIGHT; y++) {
-                    n = quadwave8(y * 2 - theta) / scale;
+                    n = ScaleTo(quadwave8(y * 2 - theta), maxX);
                     if (n < MATRIX_WIDTH)
                     {
                         graphics->setPixel(n, y, graphics->ColorFromCurrentPalette(y + hue));

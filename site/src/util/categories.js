@@ -26,7 +26,7 @@ export const EFFECT_CATEGORIES = {
     'Twister': 'geo',       // barber-pole stripes, not weather
     'Machine': 'particle',  // walking machine
     'Shikon': 'color', 'Serendipity': 'color', 'MRI': 'color',   // noise / smearing color fields
-    'PongClock': 'info',
+    'PongClock': 'info', 'On Air': 'info',     // On Air: a lit studio sign (GIF)
     'Tannenbaum': 'seasonal',
 };
 
