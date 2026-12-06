@@ -44,6 +44,7 @@ Background: [PLAN.md](PLAN.md) (full review + phases), [OWNER_TODO.md](OWNER_TOD
   upload: 96 progress messages, preview frames dropped to 0). The web UI shows a full-screen overlay (dims and blocks
   the page, large progress ring); on the board since 10:15 (build `Dec 06 2026 10:12:06`, also carries the
   `timezones.json` fix). Preview it under `npm start` with `?simulateUpdate` (or `=fail`).
+- **Released** `v2026.12.06.2` (`d93eed2c`): everything above.
 - **Upstream review** ([UPSTREAM_REVIEW.md](UPSTREAM_REVIEW.md)): Dave's 187 commits since the split. One new
   Mesmerizer effect (On Air); bug fixes to port: frame-socket input checks, HUB75 scroll over-read, Wave, Stocks graph.
   CI actions moved off Node 20 (`d4b13594`).
