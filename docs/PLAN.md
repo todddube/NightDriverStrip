@@ -181,7 +181,7 @@ owner's answers ([OWNER_TODO.md](OWNER_TODO.md)). Deviations from the original p
      Spectrum 30.8 → 21.9 %), core 0 lower too; firmware 22 KB smaller. Results in `backups/bench/` (git-ignored).
    - ~~Make the log level compile-time, and remove the per-line `Serial.flush()`~~ Measured 2026-12-05: not worth it (F11).
    - ✔ Save stall: measured 2026-12-05, none visible in the frame stream (see STATUS.md).
-   - Lower the SmartMatrix calc CPU% from 95 to about 80 (`hub75gfx.cpp:214`). **Owner check first:** the board's
+   - ✘ Lower the SmartMatrix calc CPU% from 95 to about 80 (`hub75gfx.cpp:214`). **Won't do:** the owner keeps 60 Hz (2026-12-06). the board's
      status line shows the panel refreshing at 60 Hz, not the requested `MATRIX_REFRESH_RATE` 180, because SmartMatrix
      lowers the rate to fit the calc budget. Less calc CPU means a lower refresh (more visible flicker, worse on camera).
    - Add ETag/304 handling for the embedded UI (`webserver.cpp` `ServeEmbeddedFile`).

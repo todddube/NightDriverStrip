@@ -120,7 +120,7 @@ automated checks passed (step 4); the visual and interactive checks are left to 
    lock only while building the JSON in memory; the flash write runs after it is released.
    Left:
    - Phase 4: a native unit-test env for the persistence merge and the ring buffer.
-   - Waiting on the owner: matrix calc CPU vs. the 60 Hz refresh, and firmware effect categories (OWNER_TODO.md).
+   - Refresh stays 60 Hz (owner, 2026-12-06). Waiting on the owner: firmware effect categories (OWNER_TODO.md).
 6. **Owner decisions still open** (OWNER_TODO.md): keep or drop the IR remote, incoming-frames socket, ColorData server,
    telnet console, Improv, and the network effects.
 

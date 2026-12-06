@@ -46,10 +46,8 @@ you use?
 
 ## Decisions added 2026-12-05
 
-- [ ] **Panel refresh vs. CPU.** The panel refreshes at **60 Hz**; the config asks for 180, but SmartMatrix lowers it to
-      fit its calculation budget (`setMaxCalculationCpuPercentage(95)`, `hub75gfx.cpp`). Does it flicker to your eye or
-      on camera? If not, nothing to do. If you'd rather have CPU back, the calc budget can go down (refresh drops); if
-      you'd rather have less flicker, `MATRIX_CALC_DIVIDER` can be tried. Either needs your eyes on the panel.
+- [x] **Panel refresh vs. CPU.** Decided 2026-12-06: keep **60 Hz** (SmartMatrix's fit to its 95% calculation budget,
+      `hub75gfx.cpp`). No change.
 - [ ] **Effect categories.** The web UI groups effects by keywords in their names (`site/src/util/categories.js`).
       The plan was to have the firmware report a category per effect. Only worth doing if you want to choose the
       groups yourself; otherwise the keyword grouping stays.
