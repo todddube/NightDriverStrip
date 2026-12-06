@@ -34,6 +34,9 @@ Background: [PLAN.md](PLAN.md) (full review + phases), [OWNER_TODO.md](OWNER_TOD
 - **mDNS name from boot** (flashed 09:42, build `Dec 06 2026 09:39:33`): the board registers its Hostname setting
   (else the unique `esp32-XXXXXX`) when the network task starts, instead of the fixed "esp32" until OTA renamed it.
   Matters once there is a second board. Also ships the new category UI.
+- **Upstream review** ([UPSTREAM_REVIEW.md](UPSTREAM_REVIEW.md)): Dave's 187 commits since the split. One new
+  Mesmerizer effect (On Air); bug fixes to port: frame-socket input checks, HUB75 scroll over-read, Wave, Stocks graph.
+  CI actions moved off Node 20 (`d4b13594`).
 - **Dev server** no longer pins the board's IP at startup (it had pinned .24 and broke when DHCP moved the board).
   A stale Vite from the old `~/Documents` checkout was holding port 9000 (serving 404s); it was stopped.
 

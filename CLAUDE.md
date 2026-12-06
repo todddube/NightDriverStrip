@@ -14,7 +14,7 @@ Related docs: `README.md` (overview, board, roadmap), `docs/PLAN.md` (whole-repo
 `docs/CODEBASE_INTRO.md` (architecture tour), `docs/CODE_STYLE.md` (code style), `docs/archive/` (history: Dave's original README and
 contributing guide, the earlier UI review log),
 `docs/BACKUP.md` (backup layers and restore; take `make backup-device`, and `make flash-dump` when on USB, before
-flashing), `docs/OWNER_TODO.md` (items that need the owner: GitHub settings, flashing, decisions; add to it rather than burying them in chat).
+flashing), `docs/UPSTREAM_REVIEW.md` (what Dave's repo changed after the split, item by item, with port/skip verdicts), `docs/OWNER_TODO.md` (items that need the owner: GitHub settings, flashing, decisions; add to it rather than burying them in chat).
 
 ## Repository Layout
 
