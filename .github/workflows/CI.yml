@@ -17,9 +17,9 @@ jobs:
   site:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v7
       with:
         node-version: '22'
         cache: npm
@@ -36,14 +36,14 @@ jobs:
   firmware:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@v7
       with:
         python-version: '3.11'
 
     # bake_site.py builds the web UI as part of the firmware build
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v7
       with:
         node-version: '22'
         cache: npm
@@ -51,7 +51,7 @@ jobs:
 
     # Platform, toolchain and libraries are pinned in platformio.ini, so its hash keys the cache.
     - name: Cache PlatformIO packages and build cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: |
           ~/.platformio
@@ -73,7 +73,7 @@ jobs:
     - name: Size report
       run: pio run -e mesmerizer -t size | tail -5
 
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       with:
         name: mesmerizer-${{ github.sha }}
         path: |
