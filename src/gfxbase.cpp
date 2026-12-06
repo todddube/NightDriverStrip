@@ -1317,7 +1317,7 @@ void GFXBase::MoveInwardX(int startY, int endY)
         for (int x = _width / 2; x > 0; x--)
             leds[XY(x, y)] = leds[XY(x - 1, y)];
 
-        for (int x = _width / 2; x < (int)_width; x++)
+        for (int x = _width / 2; x < (int)_width - 1; x++)      // stop before the edge: x + 1 must stay in the row
             leds[XY(x, y)] = leds[XY(x + 1, y)];
     }
 }

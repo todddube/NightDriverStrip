@@ -686,6 +686,16 @@ bool ProcessIncomingData(std::unique_ptr<uint8_t[]> &payloadData, size_t payload
         if (command16 == WIFI_COMMAND_PIXELDATA64) {
             uint16_t channel16 = WORDFromMemory(&payloadData[2]);
             if (channel16 == 0) channel16 = 1;
+
+            // Validate before taking a ring slot: GetNewBuffer() advances the ring, so a packet rejected
+            // afterwards would leave a stale or half-written frame queued for display.
+            uint32_t length32 = DWORDFromMemory(&payloadData[4]);
+            if (length32 > NUM_LEDS || payloadLength < STANDARD_DATA_HEADER_SIZE + length32 * sizeof(CRGB))
+            {
+                debugW("Ignoring pixel packet: %lu LEDs in %zu bytes", (unsigned long)length32, payloadLength);
+                return false;
+            }
+
             std::lock_guard<std::mutex> guard(g_buffer_mutex);
             for (int i = 0; i < g_ptrSystem->GetBufferManagers().size(); i++) {
                 if (channel16 & (1 << i)) {

@@ -24,7 +24,9 @@ uint32_t LEDBuffer::Length()       const  { return _pixelCount;            }
 
 double LEDBuffer::TimeTillDue() const
 {
-    return g_Values.AppTime.CurrentTime() - _timeStampSeconds - (_timeStampMicroseconds / (double) MICROS_PER_SECOND);
+    // Seconds until this frame is due: positive for a future frame, negative once it is late.
+    // (It used to return now - due, so the draw loop never waited for a streamed frame.)
+    return _timeStampSeconds + (_timeStampMicroseconds / (double) MICROS_PER_SECOND) - g_Values.AppTime.CurrentTime();
 }
 
 bool LEDBuffer::IsBufferOlderThan(const timeval & tv) const
@@ -59,21 +61,23 @@ bool LEDBuffer::UpdateFromWire(std::unique_ptr<uint8_t []> & payloadData, size_t
 
     const size_t cbHeader = sizeof(command16) + sizeof(channel16) + sizeof(length32) + sizeof(seconds) + sizeof(micros);
 
-    _timeStampSeconds      = seconds;
-    _timeStampMicroseconds = micros;
-    _pixelCount            = length32;
-
+    // Check the count before the size (length32 * 3 can wrap), and both before touching this buffer's fields.
+    if (length32 > NUM_LEDS)
+    {
+        debugW("More data than we have LEDs\n");
+        return false;
+    }
     if (payloadLength < length32 * sizeof(CRGB) + cbHeader)
     {
         debugW("command16: %hu   length32: %lu,  payloadLength: %zu\n", command16, (unsigned long)length32, payloadLength);
         debugW("Data size mismatch");
         return false;
     }
-    if (length32 > NUM_LEDS)
-    {
-        debugW("More data than we have LEDs\n");
-        return false;
-    }
+
+    _timeStampSeconds      = seconds;
+    _timeStampMicroseconds = micros;
+    _pixelCount            = length32;
+
     debugV("PayloadLength: %zu, command16: %hu, Length32: %lu", payloadLength, command16, (unsigned long)length32);
 
     CRGB * pRGB = reinterpret_cast<CRGB *>(&payloadData[cbHeader]);

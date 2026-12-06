@@ -327,6 +327,14 @@ bool SocketServer::ProcessIncomingConnectionsLoop()
                 break;
             }
 
+            // Bound compressedSize too: COMPRESSED_HEADER_SIZE + a value near 0xFFFFFFFF wraps to a small number,
+            // passes the read, and then uzlib reads far past the buffer.
+            if (compressedSize > MAXIMUM_PACKET_SIZE - COMPRESSED_HEADER_SIZE)
+            {
+                debugE("Compressed packet claims %lu bytes but buffer is only %lu", (unsigned long)compressedSize, (unsigned long)MAXIMUM_PACKET_SIZE);
+                break;
+            }
+
             if (false == ReadUntilNBytesReceived(new_socket, COMPRESSED_HEADER_SIZE + compressedSize))
             {
                 debugE("Could not read compressed data from stream\n");
@@ -406,6 +414,11 @@ bool SocketServer::ProcessIncomingConnectionsLoop()
                 #else
                     // Audio disabled: consume any declared payload to keep stream in sync, then ignore it
                     uint32_t length32  = DWORDFromMemory(&_pBuffer.get()[4]);
+                    if (length32 > MAXIMUM_PACKET_SIZE - STANDARD_DATA_HEADER_SIZE)
+                    {
+                        debugE("Audio disabled, PEAKDATA payload of %lu bytes is too large", (unsigned long)length32);
+                        break;
+                    }
                     size_t totalExpected = STANDARD_DATA_HEADER_SIZE + length32;
                     if (!ReadUntilNBytesReceived(new_socket, totalExpected))
                     {
@@ -428,6 +441,12 @@ bool SocketServer::ProcessIncomingConnectionsLoop()
 
                 debugV("Uncompressed Header: channel16=%u, length=%lu, seconds=%llu, micro=%llu", channel16, (unsigned long)length32, seconds, micros);
 
+                // Check the LED count before multiplying: a huge length32 would wrap the size computation.
+                if (length32 > NUM_LEDS)
+                {
+                    debugE("Packet promises %lu LEDs but we only have %d", (unsigned long)length32, NUM_LEDS);
+                    break;
+                }
                 size_t totalExpected = STANDARD_DATA_HEADER_SIZE + length32 * LED_DATA_SIZE;
                 if (totalExpected > MAXIMUM_PACKET_SIZE)
                 {

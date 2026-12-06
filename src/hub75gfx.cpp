@@ -175,35 +175,37 @@ void HUB75GFX::SetCaption(const String & str, uint32_t duration)
     captionStartTime = millis();
 }
 
+// Scroll each half of rows startY..endY by one pixel toward the centre (Inward) or the edges (Outwards),
+// using knowledge of the row-major layout. memmove, because source and destination overlap; each half moves
+// halfWidth - 1 pixels so nothing is read past the row (the old memcpy of halfWidth read one pixel into the
+// next row, and past the buffer on the last row). The pixel the shift leaves behind keeps its old value.
 void HUB75GFX::MoveInwardX(int startY, int endY)
 {
-    // Optimized for Smartmatrix matrix - uses knowledge of how the pixels are laid
-    // out in order to do the scroll.  We should technically use memmove instead
-    // of memcpy since the regions are overlapping but this is faster and seems
-    // to work!
+    constexpr int halfWidth = MATRIX_WIDTH / 2;
+    startY = std::max(0, startY);
+    endY   = std::min(MATRIX_HEIGHT - 1, endY);
 
     for (int y = startY; y <= endY; y++)
     {
-        auto pLinemem = leds + y * MATRIX_WIDTH;
-        auto pLinemem2 = pLinemem + (MATRIX_WIDTH / 2);
-        memcpy(pLinemem + 1, pLinemem, sizeof(CRGB) * (MATRIX_WIDTH / 2));
-        memcpy(pLinemem2, pLinemem2 + 1, sizeof(CRGB) * (MATRIX_WIDTH / 2));
+        auto pLinemem  = leds + y * MATRIX_WIDTH;
+        auto pLinemem2 = pLinemem + halfWidth;
+        memmove(pLinemem + 1, pLinemem,      sizeof(CRGB) * (halfWidth - 1));
+        memmove(pLinemem2,    pLinemem2 + 1, sizeof(CRGB) * (halfWidth - 1));
     }
 }
 
 void HUB75GFX::MoveOutwardsX(int startY, int endY)
 {
-    // Optimized for Smartmatrix matrix - uses knowledge of how the pixels are laid
-    // out in order to do the scroll.  We should technically use memmove instead
-    // of memcpy since the regions are overlapping but this is faster and seems
-    // to work!
+    constexpr int halfWidth = MATRIX_WIDTH / 2;
+    startY = std::max(0, startY);
+    endY   = std::min(MATRIX_HEIGHT - 1, endY);
 
     for (int y = startY; y <= endY; y++)
     {
-        auto pLinemem = leds + y * MATRIX_WIDTH;
-        auto pLinemem2 = pLinemem + (MATRIX_WIDTH / 2);
-        memcpy(pLinemem, pLinemem + 1, sizeof(CRGB) * (MATRIX_WIDTH / 2));
-        memcpy(pLinemem2 + 1, pLinemem2, sizeof(CRGB) * (MATRIX_WIDTH / 2));
+        auto pLinemem  = leds + y * MATRIX_WIDTH;
+        auto pLinemem2 = pLinemem + halfWidth;
+        memmove(pLinemem,      pLinemem + 1, sizeof(CRGB) * (halfWidth - 1));
+        memmove(pLinemem2 + 1, pLinemem2,    sizeof(CRGB) * (halfWidth - 1));
     }
 }
 
