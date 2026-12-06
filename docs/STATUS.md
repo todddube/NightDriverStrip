@@ -31,6 +31,9 @@ Background: [PLAN.md](PLAN.md) (full review + phases), [OWNER_TODO.md](OWNER_TOD
 - **Released** `v2026.12.06` from this commit (`make publish`).
 - **Owner decisions:** keep the 60 Hz refresh; effect categories are chosen in the web UI (`EFFECT_CATEGORIES` in
   `site/src/util/categories.js`, first pass by Claude, browser-checked: all 62 placed, none in "Other").
+- **mDNS name from boot** (flashed 09:42, build `Dec 06 2026 09:39:33`): the board registers its Hostname setting
+  (else the unique `esp32-XXXXXX`) when the network task starts, instead of the fixed "esp32" until OTA renamed it.
+  Matters once there is a second board. Also ships the new category UI.
 - **Dev server** no longer pins the board's IP at startup (it had pinned .24 and broke when DHCP moved the board).
   A stale Vite from the old `~/Documents` checkout was holding port 9000 (serving 404s); it was stopped.
 

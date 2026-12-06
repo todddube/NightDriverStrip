@@ -451,7 +451,15 @@ namespace nd_network
     void NetworkHandlingLoopEntry(void *)
     {
         static unsigned long lastConnected = millis();
-        if (!MDNS.begin("esp32")) Serial.println("Error starting mDNS");
+        // Answer as <hostname>.local from the start: the Hostname setting, else the Wi-Fi default
+        // ("esp32-" + the last 3 MAC bytes, unique per board). It used to be the fixed name "esp32" until
+        // ArduinoOTA renamed it on connect, and stayed "esp32" with OTA off or no hostname set.
+        const String &configuredHostname = g_ptrSystem->GetDeviceConfig().GetHostname();
+        const char *mdnsHostname = configuredHostname.length() > 0 ? configuredHostname.c_str() : WiFi.getHostname();
+        if (!MDNS.begin(mdnsHostname))
+            debugW("Error starting mDNS as %s.local", mdnsHostname);
+        else
+            debugI("mDNS: answering as %s.local", mdnsHostname);
 
         TickType_t notifyWait = 0;
         for (;;)
