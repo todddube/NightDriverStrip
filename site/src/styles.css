@@ -1117,13 +1117,38 @@ button.fx-section-header:hover .fx-section-title { color: var(--accent); }
 }
 .text-error { color: var(--error); }
 
-/* Firmware upload in progress (home.jsx UpdateBanner) */
-.update-banner {
-  display: flex; flex-direction: column; gap: 6px;
-  margin: 0 0 12px; padding: 10px 14px; border-radius: 8px; font-size: 13px;
-  color: var(--text); background: color-mix(in srgb, #d29922 14%, transparent);
-  border: 1px solid color-mix(in srgb, #d29922 45%, transparent);
+/* Firmware upload in progress (UpdateOverlay.jsx): dims and blocks the whole UI */
+.update-overlay {
+  position: fixed; inset: 0; z-index: 3000;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(5, 8, 12, 0.72);
+  -webkit-backdrop-filter: blur(6px) grayscale(0.6); backdrop-filter: blur(6px) grayscale(0.6);
+  animation: update-fade 0.25s ease-out;
 }
-.update-banner--error { background: color-mix(in srgb, #f85149 14%, transparent); border-color: color-mix(in srgb, #f85149 45%, transparent); }
-.update-bar      { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+@keyframes update-fade { from { opacity: 0; } }
+.update-card {
+  width: min(440px, 100%); padding: 32px 28px 28px; border-radius: 16px; text-align: center;
+  background: var(--bg-paper); border: 1px solid var(--border); box-shadow: var(--shadow-lg);
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+}
+.update-ring {
+  --p: 0; --ring: #2ea043;
+  width: 132px; height: 132px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: conic-gradient(var(--ring) calc(var(--p) * 1%), var(--border) 0);
+  transition: --p 0.3s;
+}
+.update-ring::before { content: ''; grid-area: 1 / 1; width: 112px; height: 112px; border-radius: 50%; background: var(--bg-paper); }
+.update-ring--spin { background: conic-gradient(var(--ring) 0 25%, var(--border) 0); animation: update-spin 1s linear infinite; }
+@keyframes update-spin { to { transform: rotate(360deg); } }
+.update-pct  { grid-area: 1 / 1; z-index: 1; font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+.update-ring--spin .update-pct { animation: update-spin 1s linear infinite reverse; }
+.update-title  { margin: 4px 0 0; font-size: 20px; font-weight: 600; color: var(--text); }
+.update-detail { margin: 0; font-size: 14px; line-height: 1.45; color: var(--text-dim); }
+.update-bar      { width: 100%; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; margin-top: 4px; }
 .update-bar-fill { height: 100%; background: #2ea043; transition: width 0.3s; }
+.update-card--error .update-ring { --ring: #f85149; }
+.update-card--error .update-pct  { color: #f85149; }
+@media (prefers-reduced-motion: reduce) {
+  .update-overlay, .update-ring--spin, .update-ring--spin .update-pct { animation: none; }
+}

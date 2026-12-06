@@ -39,6 +39,10 @@ Background: [PLAN.md](PLAN.md) (full review + phases), [OWNER_TODO.md](OWNER_TOD
   **On Air** (63 effects now). UI: time-zone suggestions from `/timezones.json`, a `requiresReboot` spec flag (Hostname)
   with a restart notice, and a delete button on user-made effect copies. Fixed the Open Weather key spec, which was a
   copy, so `writeOnly`/`hasValidation` never reached the UI (a bogus key is now rejected in 0.1 s).
+- **Firmware uploads pause the device** (flashed 10:06, build `Dec 06 2026 10:03:12`): effects and audio stop, the
+  panel shows "UPDATING nn%" with a bar, and the device pushes progress on `/ws/effects` (verified during a second
+  upload: 96 progress messages, preview frames dropped to 0). The web UI's full-screen overlay (dims and blocks the
+  page) is committed but **not yet on the board**: preview it with `npm start` and `?simulateUpdate` (or `=fail`).
 - **Upstream review** ([UPSTREAM_REVIEW.md](UPSTREAM_REVIEW.md)): Dave's 187 commits since the split. One new
   Mesmerizer effect (On Air); bug fixes to port: frame-socket input checks, HUB75 scroll over-read, Wave, Stocks graph.
   CI actions moved off Node 20 (`d4b13594`).

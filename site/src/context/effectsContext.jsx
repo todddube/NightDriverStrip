@@ -26,6 +26,24 @@ const EffectsProvider = ({ children }) => {
     const updateRef = useRef(null);
     const setUpdate = u => { updateRef.current = u; setDeviceUpdate(u); };
 
+    // Dev server only: ?simulateUpdate (or ?simulateUpdate=fail) plays a fake upload, so the overlay can
+    // be checked without flashing the board.
+    useEffect(() => {
+        if (!import.meta.env.DEV) return;
+        const mode = new URLSearchParams(window.location.search).get('simulateUpdate');
+        if (mode === null) return;
+        let p = 0;
+        setUpdate({ progress: 0 });
+        const id = setInterval(() => {
+            p += 2;
+            if (mode === 'fail' && p >= 40) { clearInterval(id); setUpdate({ error: 'Update failed; the device kept its current firmware' }); return; }
+            if (p <= 100) { setUpdate({ progress: p }); return; }
+            if (p === 102) { setUpdate({ progress: 100, restarting: true }); return; }
+            if (p >= 110) { clearInterval(id); setUpdate(null); }
+        }, 400);
+        return () => clearInterval(id);
+    }, []);
+
     const { effectsSocket } = useContext(StatsContext);
     const ws = useRef(null);
     const visible = usePageVisible();
@@ -165,6 +183,7 @@ const EffectsProvider = ({ children }) => {
         <EffectsContext.Provider value={{
             activeInterval, remainingInterval, remainingUntil, pinnedEffect,
             currentEffect, effects, error, deviceUpdate,
+            clearDeviceUpdate: () => setUpdate(null),
             sync: fetchEffects,
         }}>
             {children}
