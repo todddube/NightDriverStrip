@@ -223,6 +223,11 @@ This endpoint can be used to retrieve the list of known device configuration set
 | Parameters | | |
 | Response | 200 (OK) | A JSON array with the known device configuration settings. The specifications include for each setting the name, description, type identifier, type name, if validation is available, and lower and upper value boundaries if applicable. |
 
+Optional fields, present only when they apply: `hasValidation` (set it through `/settings/validated`), `minimumValue`,
+`maximumValue`, `emptyAllowed`, `readOnly`, `writeOnly` (never returned by GET, e.g. the Open Weather API key), and
+`requiresReboot` (since 2026-12-06: a changed value takes effect only after a restart, e.g. `hostname`; the web UI
+then offers Apply & Reboot).
+
 ### Device settings
 
 This endpoint can be used to retrieve and change device configuration settings.

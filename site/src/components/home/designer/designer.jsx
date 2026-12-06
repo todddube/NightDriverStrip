@@ -9,7 +9,7 @@ import { getEffectCategory, CATEGORIES } from '../../../util/categories';
 
 const DesignerPanel = ({ open, addNotification }) => {
     const { effects } = useContext(EffectsContext);
-    const { requestRunning, navigateTo, effectEnable, moveEffect, saveInterval, navigate, sync } = useEffectActions(addNotification);
+    const { requestRunning, navigateTo, effectEnable, deleteEffect, moveEffect, saveInterval, navigate, sync } = useEffectActions(addNotification);
     const [search, setSearch] = useState('');
     const [prefs, setPref] = usePersistedPrefs('designerConfig',
         { gridLayout: true, showDisabled: true, shuffle: false, groupByCategory: false, sortBy: 'name' });
@@ -45,6 +45,7 @@ const DesignerPanel = ({ open, addNotification }) => {
         navigateTo,
         requestRunning,
         effectEnable,
+        deleteEffect,
         gridLayout,
         reorderable,
     });

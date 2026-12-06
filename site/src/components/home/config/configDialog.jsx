@@ -5,6 +5,13 @@ import Icon from "../../Icon";
 import { getJson, post } from "../../../api/device";
 import { effectTarget } from "../../../util/effectRef";
 
+// Time-zone names for the "timeZone" setting's suggestions, from the device's /timezones.json
+// (name -> POSIX rule). Fetched once per page load; an empty list just means no suggestions.
+let timeZoneNames;
+const loadTimeZoneNames = () => (timeZoneNames ??= getJson('/timezones.json')
+    .then(zones => Object.keys(zones).sort())
+    .catch(() => { timeZoneNames = undefined; return []; }));
+
 // Setting type enum — matches types.h/SettingSpec.SettingType
 const T = { Integer: 0, PositiveBigInteger: 1, Float: 2, Boolean: 3, String: 4, Palette: 5, Color: 6, Slider: 7 };
 
@@ -47,6 +54,14 @@ const ConfigInput = ({ setting, updateData, updateError }) => {
     const [error,       setError]       = useState(false);
     const [helperText,  setHelperText]  = useState(null);
     const [pickerIdx,   setPickerIdx]   = useState(-1);
+    const isTimeZone = setting.name === 'timeZone' && setting.type === T.String;
+    const [zones,       setZones]       = useState([]);
+    useEffect(() => {
+        if (!isTimeZone) return;
+        let live = true;
+        loadTimeZoneNames().then(z => { if (live) setZones(z); });
+        return () => { live = false; };
+    }, [isTimeZone]);
 
     const desc = <span dangerouslySetInnerHTML={{ __html: setting.description }} />;
 
@@ -76,7 +91,10 @@ const ConfigInput = ({ setting, updateData, updateError }) => {
         setValue(isNaN(n) ? '' : (floor ? Math.floor(n) : n));
     };
 
-    const label = <label className="cfg-label">{setting.friendlyName}</label>;
+    const restartTag = setting.requiresReboot
+        ? <span className="cfg-tag" title="Takes effect after the device restarts">Restart required</span>
+        : null;
+    const label = <label className="cfg-label">{setting.friendlyName}{restartTag}</label>;
     const helper = (
         <div className={`cfg-helper${error ? ' err' : ''}`}>
             {error && helperText ? helperText : desc}
@@ -126,9 +144,17 @@ const ConfigInput = ({ setting, updateData, updateError }) => {
             </div>
             <div className="cfg-helper">{desc}</div>
         </div>;
-    case T.String:
+    case T.String: {
+        // The time zone gets the device's zone names as suggestions (type to filter). A value not in the
+        // list is still accepted: the firmware uses it as a literal POSIX TZ rule, e.g. "EST5EDT".
+        const zoneNote = isTimeZone && zones.length > 0 && value && !zones.includes(value)
+            ? <div className="cfg-helper">Not a zone name from the list; the device will use it as a POSIX TZ rule.</div>
+            : null;
         return <div className="cfg-field">{label}
             <input className={`cfg-input${error?' err':''}`} type="text" value={value} readOnly={readOnly}
+                list={isTimeZone ? 'cfg-timezones' : undefined}
+                autoComplete={isTimeZone ? 'off' : undefined}
+                placeholder={isTimeZone ? 'Type to search, e.g. America/New_York' : undefined}
                 onChange={e => {
                     const v = e.target.value;
                     if (v === '' && setting.emptyAllowed === false) {
@@ -136,8 +162,12 @@ const ConfigInput = ({ setting, updateData, updateError }) => {
                     } else { setError(false); setHelperText(null); }
                     setValue(v);
                 }} />
+            {isTimeZone &&
+                <datalist id="cfg-timezones">{zones.map(z => <option key={z} value={z} />)}</datalist>}
+            {zoneNote}
             {helper}
         </div>;
+    }
     case T.Palette:
         return <div className="cfg-field">{label}
             <div className="palette-row">
@@ -285,13 +315,23 @@ const ConfigDialog = ({ heading, effectId, effectIndex, open, setOpen, saveCallb
     // A reboot only matters for device settings; effect settings apply immediately
     const isDeviceSettings = !isEffect;
 
+    // Changed settings that only take effect after a restart (spec.requiresReboot, e.g. the hostname).
+    // When there are any, "Apply & Reboot" becomes the primary action and a notice says why.
+    const rebootNames = (specs ?? []).filter(s => s.requiresReboot && s.name in saveData).map(s => s.friendlyName);
+    const needsReboot = rebootNames.length > 0;
+
     return (
         <Modal title={`${heading} Configuration`} onClose={() => setOpen(false)} error={saveError} footer={<>
             <button className="btn" onClick={() => setOpen(false)}>Cancel</button>
-            <button className={`btn${isDeviceSettings ? '' : ' primary'}`} disabled={disableSubmit} onClick={submit}>Apply</button>
+            <button className={`btn${needsReboot ? '' : ' primary'}`} disabled={disableSubmit} onClick={submit}>Apply</button>
             {isDeviceSettings &&
-                <button className="btn primary" disabled={disableSubmit} onClick={submitAndReboot}>Apply &amp; Reboot</button>}
+                <button className={`btn${needsReboot ? ' primary' : ''}`} disabled={disableSubmit} onClick={submitAndReboot}>Apply &amp; Reboot</button>}
         </>}>
+            {needsReboot &&
+                <div className="cfg-notice" role="status">
+                    {rebootNames.join(', ')} {rebootNames.length > 1 ? 'take' : 'takes'} effect after the device restarts.
+                    Use <b>Apply &amp; Reboot</b>, or restart it later.
+                </div>}
             {loadError
                 ? <span className="text-error">Failed to load settings.</span>
                 : specs

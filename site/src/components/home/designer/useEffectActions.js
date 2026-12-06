@@ -30,6 +30,8 @@ export function useEffectActions(addNotification) {
     const navigateTo   = idx => run('navigateTo', '/currentEffect', target(idx, 'currentEffectIndex'));
     const effectEnable = (idx, enable) => run('effectEnable', enable ? '/enableEffect' : '/disableEffect', target(idx));
     const moveEffect   = (effectIndex, newIndex) => run('moveEffect', '/moveEffect', { ...target(effectIndex), newIndex });
+    // Only copies (core: false) can be deleted; the firmware refuses the built-in effects.
+    const deleteEffect = idx => run('deleteEffect', '/deleteEffect', target(idx));
     const saveInterval = secs => run('setInterval', '/settings', { effectInterval: secs * 1000 });
 
     // With shuffle on, "next" jumps to a random other enabled effect.
@@ -42,5 +44,5 @@ export function useEffectActions(addNotification) {
         return run('navigate', up ? '/nextEffect' : '/previousEffect');
     };
 
-    return { requestRunning: pending > 0, navigateTo, effectEnable, moveEffect, saveInterval, navigate, sync };
+    return { requestRunning: pending > 0, navigateTo, effectEnable, deleteEffect, moveEffect, saveInterval, navigate, sync };
 }

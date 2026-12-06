@@ -34,6 +34,11 @@ Background: [PLAN.md](PLAN.md) (full review + phases), [OWNER_TODO.md](OWNER_TOD
 - **mDNS name from boot** (flashed 09:42, build `Dec 06 2026 09:39:33`): the board registers its Hostname setting
   (else the unique `esp32-XXXXXX`) when the network task starts, instead of the fixed "esp32" until OTA renamed it.
   Matters once there is a second board. Also ships the new category UI.
+- **Ported from the review** (flashed 09:58, build `Dec 06 2026 09:55:37`): frame-socket input checks (four malformed
+  packets sent to port 49152 on the board: no crash), HUB75 scroll fix, `TimeTillDue` sign, Wave, Stocks chart,
+  **On Air** (63 effects now). UI: time-zone suggestions from `/timezones.json`, a `requiresReboot` spec flag (Hostname)
+  with a restart notice, and a delete button on user-made effect copies. Fixed the Open Weather key spec, which was a
+  copy, so `writeOnly`/`hasValidation` never reached the UI (a bogus key is now rejected in 0.1 s).
 - **Upstream review** ([UPSTREAM_REVIEW.md](UPSTREAM_REVIEW.md)): Dave's 187 commits since the split. One new
   Mesmerizer effect (On Air); bug fixes to port: frame-socket input checks, HUB75 scroll over-read, Wave, Stocks graph.
   CI actions moved off Node 20 (`d4b13594`).

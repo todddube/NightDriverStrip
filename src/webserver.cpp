@@ -594,6 +594,8 @@ void CWebServer::SendSettingSpecsResponse(AsyncWebServerRequest * pRequest, cons
             jsonDoc["maximumValue"] = spec.MaximumValue.value();
         if (spec.EmptyAllowed.has_value())
             jsonDoc["emptyAllowed"] = spec.EmptyAllowed.value();
+        if (spec.RequiresReboot)
+            jsonDoc["requiresReboot"] = true;
         switch (spec.Access)
         {
             case SettingSpec::SettingAccess::ReadOnly:

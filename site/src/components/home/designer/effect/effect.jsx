@@ -8,7 +8,7 @@ import { getEffectCategory, getCategory } from '../../../../util/categories';
 // neighbouring cards of the same category don't animate in lockstep.
 const nameSeed = name => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 9;
 
-const Effect = ({ effect, effectIndex, effectEnable, navigateTo, requestRunning, gridLayout, reorderable = false, onDragStart, onDragOver }) => {
+const Effect = ({ effect, effectIndex, effectEnable, deleteEffect, navigateTo, requestRunning, gridLayout, reorderable = false, onDragStart, onDragOver }) => {
     const { activeInterval, remainingUntil, pinnedEffect, currentEffect } = useContext(EffectsContext);
     const [progress, setProgress] = useState(0);
     const [cfgOpen, setCfgOpen] = useState(false);
@@ -24,6 +24,13 @@ const Effect = ({ effect, effectIndex, effectEnable, navigateTo, requestRunning,
         const id = setInterval(tick, 300);
         return () => clearInterval(id);
     }, [remainingUntil, selected, activeInterval]);
+
+    // A user-made copy (core: false) can be deleted; the built-in effects can only be disabled.
+    const isCopy = effect.core === false && !!deleteEffect;
+    const confirmDelete = () => {
+        if (window.confirm(`Delete "${effect.name}"? This copy and its settings are removed from the device.`))
+            deleteEffect(effectIndex);
+    };
 
     const cls = [
         'effect-card',
@@ -53,6 +60,11 @@ const Effect = ({ effect, effectIndex, effectEnable, navigateTo, requestRunning,
                 <button className="ec-gear icon-btn" onClick={() => setCfgOpen(true)} title="Settings" aria-label={`Settings for ${effect.name}`}>
                     <Icon name="settings" size={13} />
                 </button>
+                {isCopy &&
+                    <button className="ec-delete icon-btn" disabled={requestRunning} onClick={confirmDelete}
+                        title="Delete this copy" aria-label={`Delete ${effect.name}`}>
+                        <Icon name="delete" size={13} />
+                    </button>}
 
                 {/* A tiny LED panel showing the category's kind of light show. Static until the card is hovered;
                     always running on the effect that's playing. Pure CSS (no per-frame JS) for 60+ cards. */}
@@ -61,7 +73,7 @@ const Effect = ({ effect, effectIndex, effectEnable, navigateTo, requestRunning,
                 {/* Centered title + category */}
                 <div className="ec-header">
                     <span className="ec-name" title={effect.name}>{effect.name}</span>
-                    <span className="ec-cat">{category.label}</span>
+                    <span className="ec-cat">{category.label}{isCopy ? ' · copy' : ''}</span>
                 </div>
 
                 {/* Action row / progress */}
@@ -128,6 +140,11 @@ const Effect = ({ effect, effectIndex, effectEnable, navigateTo, requestRunning,
                 <button className="icon-btn" style={{width:34,height:34}} onClick={() => setCfgOpen(true)} title="Settings">
                     <Icon name="settings" size={18} />
                 </button>
+                {isCopy &&
+                    <button className="icon-btn" style={{width:34,height:34}} disabled={requestRunning}
+                        onClick={confirmDelete} title="Delete this copy" aria-label={`Delete ${effect.name}`}>
+                        <Icon name="delete" size={18} />
+                    </button>}
             </div>
             {cfgOpen && <ConfigDialog heading={effect.name} effectId={effect.id} effectIndex={effectIndex} open={cfgOpen} setOpen={setCfgOpen} />}
         </div>

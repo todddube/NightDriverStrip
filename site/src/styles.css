@@ -281,6 +281,15 @@ hr.divider { border: none; border-top: 1px solid var(--border-lite); margin: 4px
 }
 .ec-gear:hover { background: linear-gradient(90deg, transparent, rgba(0,0,0,0.95) 35%); color: #fff; }
 .effect-card.grid:hover .ec-gear, .ec-gear:focus-visible { opacity: 1; }
+/* Delete (user-made copies only): left corner, mirroring the gear */
+.ec-delete {
+  position: absolute; top: 12px; left: 8px; z-index: 1;
+  width: 22px; height: 22px; border-radius: 5px 0 0 5px;
+  color: #fff; background: linear-gradient(270deg, transparent, rgba(0,0,0,0.85) 35%);
+  opacity: 0.45; transition: opacity 0.15s, color 0.15s;
+}
+.ec-delete:hover { color: #f85149; }
+.effect-card.grid:hover .ec-delete, .ec-delete:focus-visible { opacity: 1; }
 
 .ec-header {
   display: flex; flex-direction: column; align-items: center; gap: 3px;
@@ -718,6 +727,16 @@ hr.divider { border: none; border-top: 1px solid var(--border-lite); margin: 4px
 .cfg-input.err   { border-bottom-color: #f85149; }
 .cfg-helper      { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
 .cfg-helper.err  { color: #f85149; }
+.cfg-tag {
+  margin-left: 8px; padding: 1px 6px; border-radius: 8px;
+  font-size: 9px; letter-spacing: 0.4px; color: var(--warn, #d29922);
+  border: 1px solid currentColor; vertical-align: 1px;
+}
+.cfg-notice {
+  margin-bottom: 8px; padding: 8px 10px; border-radius: 6px; font-size: 12px;
+  color: var(--text); background: color-mix(in srgb, var(--warn, #d29922) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn, #d29922) 45%, transparent);
+}
 .cfg-checkbox-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
 .cfg-slider       { width: 100%; accent-color: var(--accent); margin: 4px 0; }
 

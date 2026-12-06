@@ -183,6 +183,9 @@ struct SettingSpec
     // Indication if validation for the setting's value is available
     bool HasValidation = false;
 
+    // Indication if a changed value only takes effect after the device restarts (the UI offers a restart)
+    bool RequiresReboot = false;
+
     // Indication if a setting is read-only, write-only or read/write
     SettingAccess Access = SettingAccess::ReadWrite;
 

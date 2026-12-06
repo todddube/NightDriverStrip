@@ -78,6 +78,11 @@ Security: no auth or hardening added upstream beyond the input checks above.
 | Frame-counted FPS (`54c806e8`) | Skip: our `LED_FPS` reads a steady 30 |
 | Audit scripts, multi-env build tools, Pages/installer workflow, Dave's CLAUDE.md | Skip (built for 60 envs) |
 
+## Done (2026-12-06)
+
+Ported: the four frame-socket/scroll/TimeTillDue fixes (`b1b141d1`), Wave + Stocks graph + On Air (`977f5b40`),
+and from the UI list the time-zone dropdown, requires-reboot warning and delete button for copies.
+
 ## Suggested order
 
 1. Frame-socket hardening + the scroll fix (firmware, one commit, small).

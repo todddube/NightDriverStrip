@@ -182,12 +182,14 @@ const std::vector<std::reference_wrapper<SettingSpec>>& DeviceConfig::GetSetting
     if (settingSpecs.empty())
     {
         // Add SettingSpec for additional settings to this list
-        settingSpecs.emplace_back(
+        auto& hostnameSpec = settingSpecs.emplace_back(
             HostnameTag,
             "Hostname",
-            "The hostname of the device. A reboot is required after changing this.",
+            "The device's network name: it answers as &lt;hostname&gt;.local. Empty means esp32-XXXXXX.",
             SettingSpec::SettingType::String
-        ).EmptyAllowed = true;
+        );
+        hostnameSpec.EmptyAllowed = true;
+        hostnameSpec.RequiresReboot = true;     // used for DHCP and mDNS when Wi-Fi starts
         settingSpecs.emplace_back(
             LocationTag,
             "Location",
@@ -208,7 +210,7 @@ const std::vector<std::reference_wrapper<SettingSpec>>& DeviceConfig::GetSetting
             SettingSpec::SettingType::String
         );
 
-        auto weatherKeySpec = settingSpecs.emplace_back(
+        auto& weatherKeySpec = settingSpecs.emplace_back(      // a reference: a copy dropped the three lines below
             OpenWeatherApiKeyTag,
             "Open Weather API key",
             "The API key for the <a href=\"https://openweathermap.org/api\">Weather API provided by Open Weather Map</a>.",
