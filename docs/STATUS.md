@@ -1,6 +1,6 @@
 # Session Status — read this first
 
-**Last updated:** 2026-12-05. Everything is committed and pushed to `origin` (todddube/NightDriverStrip); run
+**Last updated:** 2026-12-06. Everything is committed and pushed to `origin` (todddube/NightDriverStrip); run
 `make doctor` for the live picture (tools, board firmware, git, backups, CI).
 
 This is the hand-off for the next working session: where things stand, what is verified, and what to do next, in order.
@@ -8,6 +8,27 @@ Background: [PLAN.md](PLAN.md) (full review + phases), [OWNER_TODO.md](OWNER_TOD
 [BACKUP.md](BACKUP.md) (backup/restore).
 
 ## Where we are
+
+**2026-12-06 (morning):**
+- **The board is back** after being unreachable from ~17:15 on 2026-12-05. Once it was plugged back in it rebooted and
+  got a new DHCP address (192.168.4.45, found by its MAC in `arp -a`). `mesmerizer.local` works, which is why the
+  docs use the name and never the IP. The outage's cause is unknown (it wasn't on USB, so there's no log). The
+  `/dev/cu.usbmodem…` device that showed up is the USB-C hub's "BillBoard" controller, not the board.
+- **Flashed** 08:35 (`make ota` of `e3adaade`; firmware = `9c190a1d`, build `Dec 06 2026 08:32:48`) after
+  `make backup-device` (`backups/2026-12-06/device/device-backup-20261206-083245.json`). Before this it ran
+  `ae7dabce` (build `Dec 05 2026 16:36:33`); the settings backup from before the 2026-12-05 flashes is
+  `backups/2026-12-05/device/device-backup-20261205-162106.json`.
+- **Board-tested, all pass:**
+  - **U5 effect ids** (12/12 checks): `id` integers are unique, and core effects carry a 16-hex-digit `fi`. After
+    another client reorders the list, `currentEffect` and `/settings/effect` by `effectId` still reach the right
+    effect. An unknown id gives 404, a malformed id 400, and the id wins over the index. Order and current effect
+    were restored afterwards.
+  - **U10 WebSockets:** one `/ws/frames` viewer gets 27 fps (LEDs at 30). Two viewers share the link
+    (11.7 + 15.4 fps), and both keep receiving. `/ws/effects` delivers the change event, and the device closed no
+    socket.
+  - **Board profile header** (`include/board/mesmerizer.h`): the board runs normally. Audio runs at 66 fps, CPU is
+    52%, 97 KB heap is free, mDNS works over IPv6, and all 62 effects are present.
+- **Released** `v2026.12.06` from this commit (`make publish`).
 
 **2026-12-05 (evening):**
 - **Dead per-board code removed** (`3ef2152c`): ws281xgfx, the M5 microphone backend, TTGO/ELECROW/HEXAGON/
@@ -20,15 +41,6 @@ Background: [PLAN.md](PLAN.md) (full review + phases), [OWNER_TODO.md](OWNER_TOD
   backstop was added too, so keep both.
 - **PSRAM errata flag dropped** (`ae7dabce`, on the board): fps unchanged, CPU 2–9 points lower, 22 KB smaller.
 - **Releases:** `make publish` now picks `vYYYY.MM.DD`, then `.2`, `.3`, … for later releases the same day.
-- **Board unreachable at 17:50 (owner check needed).** It answered normally until ~17:15 (running build
-  `Dec 05 2026 16:36:33` = `ae7dabce`), then stopped responding: no mDNS, no HTTP, no ping on IPv4 or its IPv6
-  link-local address, for at least 2 minutes. Cause unknown (power, Wi-Fi or a hang); it isn't on USB, so there's no
-  log. **Not yet flashed and not yet board-tested:** U5 effect ids (`a80b6d44`), U10 WebSockets (`9807e330`), the
-  board header (`1f232bb4`). When it is back: `make backup-device`, `make ota`, then the U5 check (reorder behind a
-  client, act by `effectId`, restore), then `make publish`.
-- Before that, the board ran build `Dec 05 2026 16:36:33` (= `ae7dabce`). Settings backup from before the flashes:
-  `backups/2026-12-05/device/device-backup-20261205-162106.json`.
-
 **2026-12-05:**
 - **README gallery** (`dc79fe36`): 16 LED clips recorded from `/ws/frames` (`assets/gallery/`, refresh with
   `tools/gallery/`), an animated effect-card strip and fresh light/dark screenshots of build 16227d3c.
@@ -101,6 +113,7 @@ automated checks passed (step 4); the visual and interactive checks are left to 
      a full rollback.
 5. **Phase 3, resumed 2026-12-05.** Done: stable effect ids (U5, `a80b6d44`), per-client WebSockets (U10, `9807e330`),
    dead per-board branches, PSRAM flag, mDNS, board profile header (`include/board/mesmerizer.h`, proven unchanged).
+   All of them are on the board and tested (2026-12-06, see above).
    PLAN.md §7 now marks every finished review item.
    Measured, nothing to fix: a save of `effects.cfg` doesn't hitch the frame stream (frame gaps on `/ws/frames` around
    a no-op save look like control runs; Wi-Fi jitter, up to 1.4 s, is far bigger). Serialization holds the effects
