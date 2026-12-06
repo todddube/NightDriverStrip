@@ -90,7 +90,7 @@ The real problems sit in four places:
 - **Deletions:** everything in item 5 except `3DModel/` (the Mesmerizer stand: your hardware) and `samples/` (frame senders for the incoming-socket server, which is still compiled in; decide in Phase 2 #6). Also deleted `show_envs.py`, `check_syntax.py`, `audit_*.py`, the Postman collection, `config/feature_flags.json`, `config/ci_exclude.json` and `data/`.
 - **Docs:** reference docs moved to `docs/`. Dave's original README moved intact to `docs/ORIGINAL_README.md`, and the top-level README is now fork-only.
 - **Device address:** the board's DHCP IP moved (.36 → .24), so everything now uses `mesmerizer.local`.
-  - macOS waits about 5 s for an IPv6 (AAAA) answer the ESP32 never sends. The Vite dev server therefore resolves the name to IPv4 once at startup (`__DEV_DEVICE_ADDRESS__`), and the Makefile uses `curl -4`. espota is IPv4-only and unaffected.
+  - macOS waits about 5 s for an IPv6 (AAAA) answer the ESP32 never sends. The Vite dev server resolved the name to IPv4 once at startup (dropped 2026-12-06 once the firmware fix was on the board: the pinned IP went stale on a DHCP move), and the Makefile uses `curl -4`. espota is IPv4-only and unaffected.
   - The firmware-side fix is Phase 2 #5.
 - **Tooling:** a `Makefile` instead of `just` (make is already installed, just isn't), plus a `.clangd` file tested with Xcode's clangd: it resolves the full xtensa build.
 
@@ -225,8 +225,8 @@ against the board, with device writes intercepted.
    - Then delete the code that never compiles for you: `src/amoled` and `include/amoled` (~3k lines), `screen*` (~1.3k), `ws281xgfx`, the HEXAGON/M5/TFT branches in `main.cpp:474-513`, and the strip effects you don't use (about 4k of the 6k lines in `include/effects/strip/`).
 2. **Effect metadata from the firmware.** *(Stable identity done 2026-12-05: `/effects` returns `id` and `fi`, every
    effect endpoint accepts `effectId`, and the UI keys cards and the settings dialog on it. Deferred: `category`,
-   `audioReactive`, `needsWifi`. The UI's keyword categories work, and choosing a category for each of 62 effects is
-   the owner's call; see OWNER_TODO.md.)*
+   `audioReactive`, `needsWifi`. Categories: the owner chose to keep them in the UI (2026-12-06), as a per-effect list in
+   `site/src/util/categories.js` with keywords as the fallback, so `category` won't come from the firmware.)*
    - Register each effect with `key`, `category`, `audioReactive` and `needsWifi`, and return them from `GET /effects`.
    - That replaces the guessing in `site/src/util/categories.js`, and gives the UI a stable identity to key on instead of indices.
 3. **Settings schema endpoint.** *(Done in substance by 2026-12-05: `/settings/specs` and `/settings/effect/specs` drive one

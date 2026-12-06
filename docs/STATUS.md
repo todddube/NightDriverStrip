@@ -29,6 +29,10 @@ Background: [PLAN.md](PLAN.md) (full review + phases), [OWNER_TODO.md](OWNER_TOD
   - **Board profile header** (`include/board/mesmerizer.h`): the board runs normally. Audio runs at 66 fps, CPU is
     52%, 97 KB heap is free, mDNS works over IPv6, and all 62 effects are present.
 - **Released** `v2026.12.06` from this commit (`make publish`).
+- **Owner decisions:** keep the 60 Hz refresh; effect categories are chosen in the web UI (`EFFECT_CATEGORIES` in
+  `site/src/util/categories.js`, first pass by Claude, browser-checked: all 62 placed, none in "Other").
+- **Dev server** no longer pins the board's IP at startup (it had pinned .24 and broke when DHCP moved the board).
+  A stale Vite from the old `~/Documents` checkout was holding port 9000 (serving 404s); it was stopped.
 
 **2026-12-05 (evening):**
 - **Dead per-board code removed** (`3ef2152c`): ws281xgfx, the M5 microphone backend, TTGO/ELECROW/HEXAGON/
@@ -120,7 +124,7 @@ automated checks passed (step 4); the visual and interactive checks are left to 
    lock only while building the JSON in memory; the flash write runs after it is released.
    Left:
    - Phase 4: a native unit-test env for the persistence merge and the ring buffer.
-   - Refresh stays 60 Hz (owner, 2026-12-06). Waiting on the owner: firmware effect categories (OWNER_TODO.md).
+   - Refresh stays 60 Hz (owner, 2026-12-06). Effect categories live in the UI's per-effect list (owner, 2026-12-06).
 6. **Owner decisions still open** (OWNER_TODO.md): keep or drop the IR remote, incoming-frames socket, ColorData server,
    telnet console, Improv, and the network effects.
 
@@ -129,8 +133,9 @@ automated checks passed (step 4); the visual and interactive checks are left to 
 - **CI runs on every non-docs push** (since 2026-12-05). To run it by hand:
   `gh workflow run CI.yml -R todddube/NightDriverStrip`. Always pass `-R`, because gh can default to the old parent repo.
 - **mDNS is fast since 2026-12-05** (the board has a link-local IPv6 address and answers AAAA; lookups 5.2 s → 0.18 s).
-  Firmware older than that stalls ~5 s on macOS, which is why the tooling still resolves the name to IPv4 (`curl -4`,
-  `socket.gethostbyname`, the Vite dev server).
+  Firmware older than that stalls ~5 s on macOS, which is why some tooling still resolves the name to IPv4 (`curl -4`,
+  `socket.gethostbyname`). The Vite dev server no longer pins an IP at startup (2026-12-06): a pinned address went
+  stale when DHCP moved the board, and the name is fast now.
 - **The repo lives at `~/Github/NightDriverStrip`** (moved out of iCloud-synced `~/Documents` on 2026-12-05), so the
   `" 2"` duplicate files should stop; `.gitignore` still covers them.
 - **Persistence now merges by factory ID.** Adding effects anywhere in `RegisterAll()` is safe. Changing an effect's

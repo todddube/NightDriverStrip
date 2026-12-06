@@ -1,5 +1,4 @@
 import { defineConfig, loadEnv } from 'vite'
-import { lookup }        from 'dns/promises'
 import { execSync, spawn } from 'child_process'
 import { readFileSync }    from 'fs'
 import { fileURLToPath }   from 'url'
@@ -60,25 +59,18 @@ const devApiPlugin = () => ({
     },
 });
 
-// Dev server only: resolve the board's name to an IPv4 address once, at startup. macOS also
-// asks for an IPv6 (AAAA) record for .local names; firmware before 2026-12-05 never answers it, so
-// every lookup would stall ~5 s before falling back to IPv4. Falls back to the name itself.
-const resolveDeviceAddress = async mode => {
+// Dev server only: the board's address, from VITE_DEVICE_IP (site/.env.local) or mesmerizer.local.
+// The name is used as is; it is not pinned to an IP at startup, so a DHCP move doesn't strand the dev server.
+// (It used to be pinned to dodge a ~5 s IPv6 lookup stall; firmware since 2026-12-05 answers IPv6.)
+const deviceAddress = mode => {
     const name = loadEnv(mode, siteDir, 'VITE_').VITE_DEVICE_IP || 'mesmerizer.local';
-    if (/^[\d.]+$/.test(name)) return name;
-    try {
-        const { address } = await lookup(name, { family: 4 });
-        console.log(`  device: ${name} -> ${address}`);
-        return address;
-    } catch (err) {
-        console.warn(`  device: could not resolve ${name} (${err.code}); the UI will use the name`);
-        return name;
-    }
+    console.log(`  device: ${name}`);
+    return name;
 };
 
 export default defineConfig(async ({ command, mode }) => ({
     define: {
-        __DEV_DEVICE_ADDRESS__:   JSON.stringify(command === 'serve' ? await resolveDeviceAddress(mode) : ''),
+        __DEV_DEVICE_ADDRESS__:   JSON.stringify(command === 'serve' ? deviceAddress(mode) : ''),
         __LOCAL_FIRMWARE_BUILD__: JSON.stringify(firmwareBuildTimestamp),
         __GIT_HASH__:             JSON.stringify(gitHash),
         __GIT_DIRTY__:            JSON.stringify(gitDirty),

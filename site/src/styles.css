@@ -489,7 +489,7 @@ hr.divider { border: none; border-top: 1px solid var(--border-lite); margin: 4px
 }
 @keyframes led-sweep { to { background-position: 140px 0; } }
 
-/* Classic & Retro: a chomper eating a row of pellets */
+/* Retro & Characters: a chomper eating a row of pellets */
 .ec-led--classic::after {
   background:
     radial-gradient(circle, #ffd400 5.5px, transparent 6px) 8px 50% / 14px 14px no-repeat,
@@ -506,6 +506,20 @@ hr.divider { border: none; border-top: 1px solid var(--border-lite); margin: 4px
   animation-name: led-ticker; animation-duration: 2.8s;
 }
 @keyframes led-ticker { to { background-position: -56px 50%; } }
+
+/* Seasonal: a string of red, green and gold holiday lights, twinkling */
+.ec-led--seasonal::after {
+  background:
+    radial-gradient(circle, #ff3b3b 2.4px, transparent 3px) 0 40% / 24px 100% repeat-x,
+    radial-gradient(circle, #3bff6b 2.4px, transparent 3px) 8px 60% / 24px 100% repeat-x,
+    radial-gradient(circle, #ffd24a 2.4px, transparent 3px) 16px 50% / 24px 100% repeat-x;
+  animation-name: led-twinkle; animation-duration: 1.6s; animation-timing-function: steps(1);
+}
+@keyframes led-twinkle {
+  0%  { opacity: 1; }
+  33% { opacity: 0.55; background-position: 8px 40%, 16px 60%, 0 50%; }
+  66% { opacity: 0.85; background-position: 16px 40%, 0 60%, 8px 50%; }
+}
 
 /* Other: a slow two-colour plasma */
 .ec-led--other::after {

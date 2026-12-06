@@ -48,9 +48,10 @@ you use?
 
 - [x] **Panel refresh vs. CPU.** Decided 2026-12-06: keep **60 Hz** (SmartMatrix's fit to its 95% calculation budget,
       `hub75gfx.cpp`). No change.
-- [ ] **Effect categories.** The web UI groups effects by keywords in their names (`site/src/util/categories.js`).
-      The plan was to have the firmware report a category per effect. Only worth doing if you want to choose the
-      groups yourself; otherwise the keyword grouping stays.
+- [x] **Effect categories.** Decided 2026-12-06: the owner picks categories in the web UI (option 2), not the firmware.
+      `EFFECT_CATEGORIES` in `site/src/util/categories.js` lists effects by name; keywords are the fallback for
+      new effects. Claude's first pass put all 62 somewhere other than "Other" (new "Seasonal" group; "Classic & Retro"
+      is now "Retro & Characters"). Edit the list to move any effect.
 
 ## Optional
 
