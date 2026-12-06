@@ -32,6 +32,10 @@ it exists because of him. [See the thank-you below.](#thank-you-dave)
 - **Hardened firmware.** The effect list is locked against concurrent changes, the API returns real errors, bad input no
   longer reboots the board, and the network effects are thread-safe. Effects have stable ids, so two open browser tabs
   can't make each other act on the wrong effect, and `mesmerizer.local` resolves instantly (it used to take 5 s on a Mac).
+- **Calm firmware updates.** During an upload the board pauses its effects and audio and shows "UPDATING nn%" with a
+  progress bar on the panel; every open web UI dims behind a large progress popup and reconnects after the restart.
+- **Kept current with Dave's project.** His later changes were reviewed item by item ([docs/UPSTREAM_REVIEW.md](docs/UPSTREAM_REVIEW.md));
+  the bug fixes that apply here (incoming-frame checks, scrolling, Wave, the Stocks chart) and his **On Air** effect are in.
 - **Simple management.** `make` wraps everything. `make doctor` checks the whole setup, and GitHub builds release
   images you can flash over Wi-Fi without a toolchain.
 - **Backups.** A settings export/restore over the network, and full flash dumps over USB.
@@ -193,6 +197,7 @@ The full review that started all this, with findings down to the file and line, 
 - [docs/OWNER_TODO.md](docs/OWNER_TODO.md): things only I can do (hardware checks, decisions)
 - [docs/BACKUP.md](docs/BACKUP.md): backup layers and how to restore each one
 - [docs/REST_API.md](docs/REST_API.md): the board's HTTP and WebSocket API
+- [docs/UPSTREAM_REVIEW.md](docs/UPSTREAM_REVIEW.md): what Dave's repository changed after the split, and what was taken
 - [docs/CODEBASE_INTRO.md](docs/CODEBASE_INTRO.md): a tour of the firmware's architecture
 - [docs/PLAN.md](docs/PLAN.md): the original whole-repository review and phased plan
 - [docs/CODE_STYLE.md](docs/CODE_STYLE.md): code style (Dave's principles plus this project's conventions)
